@@ -15,7 +15,7 @@ Thư mục này là khung để cả nhóm viết báo cáo và làm slide trong
 
 ## Phân công
 
-Điền tên vào bảng rồi commit lại, để ai cũng biết ai đang viết phần nào.
+Chép bảng này và dàn ý trong KHUNG-BAO-CAO.md sang tài liệu chung của nhóm (Google Docs hoặc Word), rồi điền tên để ai cũng biết ai đang viết phần nào. Repo này chỉ để đọc mã nguồn và số liệu; số liệu mới sẽ được cập nhật vào SO-LIEU-DA-CO.md.
 
 | Phần | Người làm | Hạn | Trạng thái |
 | --- | --- | --- | --- |
