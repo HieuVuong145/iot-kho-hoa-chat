@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Giám sát kho hóa chất</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <h1>Giám sát kho hóa chất</h1>
+      <p class="sub">Mô hình 2 khu chứa và cổng kiểm soát</p>
+    </div>
+    <div class="chips" id="chips">
+      <span class="chip" id="chip-server"><i></i>Server</span>
+      <span class="chip" id="chip-node01"><i></i>node01</span>
+      <span class="chip" id="chip-cam01"><i></i>Camera</span>
+    </div>
+    <div class="account">
+      <span id="login-state" class="muted"></span>
+      <button id="btn-login" class="btn ghost" hidden>Đăng nhập</button>
+      <button id="btn-logout" class="btn ghost" hidden>Đăng xuất</button>
+    </div>
+  </header>
+
+  <div id="alarm-banner" class="alarm-banner" hidden role="alert">
+    <span class="alarm-icon" aria-hidden="true">!</span>
+    <span id="alarm-text"></span>
+    <span id="silence-left" class="muted-on-red"></span>
+    <button id="btn-silence" class="btn on-red">Tắt tiếng còi</button>
+  </div>
+
+  <main>
+    <section class="zones" id="zones"></section>
+
+    <section class="card gate" id="gate-card">
+      <header class="card-head">
+        <h2>Cổng</h2>
+        <span class="badge" id="gate-badge">—</span>
+      </header>
+      <div class="gate-body">
+        <div class="gate-last">
+          <div class="snap" id="gate-snap"><span class="muted">Chưa có ảnh</span></div>
+          <div>
+            <p class="gate-result" id="gate-result">Chưa có lượt kiểm tra</p>
+            <p class="muted small" id="gate-detail"></p>
+            <div class="row">
+              <button class="btn primary" id="btn-gate-check" data-write>Kiểm tra cổng</button>
+              <button class="btn ghost" id="btn-vision-test" data-write title="Chụp để chỉnh ngưỡng, không điều khiển đèn cổng">Chụp hiệu chỉnh</button>
+            </div>
+            <p class="cmd-status" id="gate-cmd-status"></p>
+            <div class="row pir-row">
+              <span class="small" id="door-text">Cửa: —</span>
+              <button class="btn ghost" id="btn-door" data-write title="Mở khóa cửa 5 s (đèn xanh, hoặc servo nếu có); bị từ chối khi kho chưa an toàn">Thử mở khóa</button>
+            </div>
+            <div class="row pir-row">
+              <span class="small" id="pir-text">Cảm biến chuyển động: —</span>
+              <button class="btn ghost" id="btn-pir" data-write>—</button>
+            </div>
+            <p class="cmd-status" id="pir-cmd-status"></p>
+          </div>
+        </div>
+        <div>
+          <h3>Lượt kiểm tra gần đây</h3>
+          <ul class="gate-list" id="gate-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <header class="card-head">
+        <h2>Sự cố</h2>
+        <div class="row">
+          <select id="alert-filter" aria-label="Lọc theo mức">
+            <option value="">Tất cả mức</option>
+            <option value="critical">Nghiêm trọng</option>
+            <option value="warning">Cảnh báo</option>
+            <option value="info">Thông tin</option>
+          </select>
+          <a class="btn ghost" href="/api/export/telemetry.csv?zone=khuA">CSV Khu A</a>
+          <a class="btn ghost" href="/api/export/telemetry.csv?zone=khuB">CSV Khu B</a>
+        </div>
+      </header>
+      <div class="table-wrap">
+        <table class="alerts">
+          <thead>
+            <tr><th>Thời gian</th><th>Mức</th><th>Nơi</th><th>Nội dung</th><th></th></tr>
+          </thead>
+          <tbody id="alert-rows"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <template id="zone-template">
+    <article class="card zone">
+      <header class="card-head">
+        <h2 data-f="name"></h2>
+        <span class="badge" data-f="level"></span>
+      </header>
+      <div class="stale-note" data-f="stale" hidden>Dữ liệu cũ</div>
+      <div class="readings">
+        <div class="reading"><span class="label">Nhiệt độ</span><span class="value" data-f="t">—</span></div>
+        <div class="reading"><span class="label">Độ ẩm</span><span class="value" data-f="h">—</span></div>
+        <div class="reading"><span class="label">Gas (ADC)</span><span class="value" data-f="gas">—</span></div>
+      </div>
+      <div class="facts">
+        <div><span class="label">Quạt</span> <strong data-f="fan">—</strong> <span class="muted" data-f="fan-reason"></span></div>
+        <div><span class="label">Cảm biến</span> <span data-f="sensors">—</span></div>
+        <div class="muted small" data-f="updated"></div>
+      </div>
+      <div class="controls">
+        <label class="small">Thời lượng
+          <select data-f="duration">
+            <option value="300">5 phút</option>
+            <option value="600" selected>10 phút</option>
+            <option value="1800">30 phút</option>
+            <option value="3600">60 phút</option>
+          </select>
+        </label>
+        <button class="btn" data-act="fan-on" data-write>Bật quạt</button>
+        <button class="btn" data-act="fan-off" data-write>Tắt quạt</button>
+        <button class="btn ghost" data-act="auto" data-write>Về tự động</button>
+      </div>
+      <p class="cmd-status" data-f="cmd-status"></p>
+      <figure class="chart">
+        <figcaption>Gas, 10 phút gần nhất</figcaption>
+        <div class="chart-box"><canvas data-f="gas-chart" role="img"></canvas></div>
+      </figure>
+      <figure class="chart">
+        <figcaption>Nhiệt độ (°C), 10 phút gần nhất</figcaption>
+        <div class="chart-box small-chart"><canvas data-f="temp-chart" role="img"></canvas></div>
+      </figure>
+      <details class="config">
+        <summary>Cấu hình ngưỡng <span class="muted small" data-f="cfg-applied"></span></summary>
+        <form data-f="cfg-form">
+          <label>Ngưỡng cảnh báo gas <input name="gas_warn" type="number" min="1" max="4095" required></label>
+          <label>Ngưỡng báo động gas <input name="gas_alarm" type="number" min="1" max="4095" required></label>
+          <label>Độ trễ gas <input name="gas_hyst" type="number" min="1" required></label>
+          <label>Nhiệt độ tối đa (°C) <input name="t_max" type="number" step="0.5" min="1" max="80" required></label>
+          <label>Chu kỳ gửi (ms) <input name="interval_ms" type="number" min="500" max="60000" step="100" required></label>
+          <label>Thông gió sau báo động (s) <input name="purge_s" type="number" min="0" max="600" required></label>
+          <button class="btn primary" type="submit" data-write>Lưu</button>
+          <p class="cmd-status" data-f="cfg-status"></p>
+        </form>
+      </details>
+    </article>
+  </template>
+
+  <dialog id="login-dialog">
+    <form method="dialog" id="login-form">
+      <h2>Đăng nhập</h2>
+      <label>Mật khẩu <input type="password" name="password" autocomplete="current-password" required></label>
+      <p class="cmd-status" id="login-error"></p>
+      <div class="row">
+        <button class="btn primary" type="submit">Đăng nhập</button>
+        <button class="btn ghost" type="button" id="login-cancel">Hủy</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="/vendor/chart.umd.js"></script>
+  <script src="app.js" type="module"></script>
+</body>
+</html>

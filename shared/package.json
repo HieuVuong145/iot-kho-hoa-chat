@@ -1,0 +1,6 @@
+{
+  "name": "hazmat-shared",
+  "private": true,
+  "type": "module",
+  "description": "Hợp đồng MQTT dùng chung (không có thư viện ngoài)"
+}

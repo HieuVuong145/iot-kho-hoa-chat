@@ -1,0 +1,16 @@
+{
+  "name": "hazmat-tools",
+  "private": true,
+  "type": "module",
+  "description": "Giả lập node01 + cam01 theo SPEC mục 12",
+  "scripts": {
+    "sim": "node sim_node.js",
+    "test": "node --test sim/*.test.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "mqtt": "^5.10.0"
+  }
+}

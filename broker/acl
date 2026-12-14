@@ -1,0 +1,22 @@
+# ACL theo SPEC mục 11. Mỗi client một tài khoản.
+
+user node01
+topic write hazmat/+/node01/telemetry
+topic write hazmat/+/node01/state
+topic write hazmat/+/node01/alert
+topic write hazmat/+/node01/ack
+topic write hazmat/cong/node01/gate
+topic write hazmat/sys/node01/#
+topic write hazmat/cong/cam01/cmd
+topic read hazmat/+/node01/cmd
+topic read hazmat/+/node01/config
+topic read hazmat/cong/cam01/vision
+topic read hazmat/sys/cam01/status
+
+user vision
+topic read hazmat/cong/cam01/cmd
+topic write hazmat/cong/cam01/vision
+topic write hazmat/sys/cam01/status
+
+user server
+topic readwrite hazmat/#

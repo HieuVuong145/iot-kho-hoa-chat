@@ -1,0 +1,29 @@
+node_modules/
+.env
+.DS_Store
+
+# firmware
+firmware/node01/include/config.h
+firmware/cam01/include/wifi_config.h
+firmware/*/.pio/
+
+# broker
+broker/passwd
+broker/data/
+
+# server
+server/public/snaps/*
+!server/public/snaps/.gitkeep
+
+# vision
+vision/.venv/
+__pycache__/
+
+# tools
+tools/.sim_state.json
+
+# tài liệu lắp mạch cá nhân (báo cáo chỉ cần SPEC và bao-cao/)
+docs/lap-rap-mo-phong.html
+docs/thu-nguon-3v3.html
+docs/so-do-dau-day.html
+docs/HUONG-DAN-LAP-RAP.md

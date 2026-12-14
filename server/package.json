@@ -1,0 +1,23 @@
+{
+  "name": "hazmat-server",
+  "private": true,
+  "type": "module",
+  "description": "Server giám sát kho hóa chất: MQTT ↔ MongoDB ↔ Socket.IO/REST ↔ Telegram (SPEC mục 9)",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "express": "^5.1.0",
+    "mongoose": "^8.9.0",
+    "mqtt": "^5.10.0",
+    "node-telegram-bot-api": "^0.66.0",
+    "socket.io": "^4.8.1"
+  }
+}
