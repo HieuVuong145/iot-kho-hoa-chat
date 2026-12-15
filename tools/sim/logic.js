@@ -13,6 +13,7 @@ export const FAULT_RAW = 50;         // raw dưới mức này coi như tuột d
 export const FAULT_HOLD_MS = 5000;
 export const DHT_FAIL_LIMIT = 5;
 export const TEMP_HYST = 1;
+export const HUM_HYST = 3;          // độ ẩm phải xuống dưới h_max − 3 % mới hết cảnh báo
 export const GATE_TIMEOUT_MS = 5000;
 export const GATE_RESULT_MS = 5000;
 export const GATE_BEEP_MS = 2000;
@@ -50,6 +51,7 @@ export class ZoneLogic {
     this.dht = 'ok';
     this.dhtFails = 0;
     this.tempHigh = false;
+    this.humidHigh = false;
   }
 
   // Một mẫu MQ-2 (mỗi SAMPLE_MS). Trả danh sách alert phát sinh.
@@ -146,6 +148,17 @@ export class ZoneLogic {
       this.tempHigh = false;
       events.push(this._alert('temp_clear', 'info', { value: t, threshold: tMax }));
     }
+    // Độ ẩm (h_max = 0: tắt). Tắt ngưỡng khi đang cao thì hạ cờ, không phát alert.
+    const hMax = this.config.h_max || 0;
+    if (!hMax) {
+      this.humidHigh = false;
+    } else if (!this.humidHigh && h > hMax) {
+      this.humidHigh = true;
+      events.push(this._alert('humid_high', 'warning', { value: h, threshold: hMax }));
+    } else if (this.humidHigh && h < hMax - HUM_HYST) {
+      this.humidHigh = false;
+      events.push(this._alert('humid_clear', 'info', { value: h, threshold: hMax }));
+    }
     return events;
   }
 
@@ -166,7 +179,7 @@ export class ZoneLogic {
     if (this.purgeUntil > now) return { fan: 1, reason: 'purge' };
     if (this._overrideActive(now)) return { fan: this.override.fan, reason: 'manual' };
     if (this.level === 'fault') return { fan: 1, reason: 'fault' };
-    if (this.level === 'warn' || this.tempHigh) return { fan: 1, reason: 'auto' };
+    if (this.level === 'warn' || this.tempHigh || this.humidHigh) return { fan: 1, reason: 'auto' };
     return { fan: 0, reason: 'auto' };
   }
 
@@ -210,6 +223,7 @@ export class ZoneLogic {
       mode: manual ? 'MANUAL' : 'AUTO',
       override_s: manual ? Math.ceil((this.override.until - now) / 1000) : 0,
       temp_high: this.tempHigh,
+      humid_high: this.humidHigh,
       dht: this.dht,
       mq2: this.mq2,
       cfg_ver: this.config.cfg_ver,

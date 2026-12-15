@@ -1,6 +1,6 @@
 // Dashboard: tải trạng thái qua REST, cập nhật realtime qua Socket.IO (SPEC mục 10).
 // Mọi trạng thái hiển thị lấy từ `state` thiết bị báo, không suy ra từ lệnh đã gửi.
-import { REASON_VI, ZONE_NAMES, LIMITS } from '/shared/contract.js';
+import { REASON_VI, ZONE_NAMES, ZONE_PROFILES, LIMITS } from '/shared/contract.js';
 
 const ZONES = ['khuA', 'khuB'];
 const WINDOW_MS = 10 * 60 * 1000;
@@ -277,6 +277,7 @@ function buildZoneCards() {
     const node = tpl.content.firstElementChild.cloneNode(true);
     const f = (name) => $(`[data-f="${name}"]`, node);
     f('name').textContent = ZONE_NAMES[zone];
+    f('profile').textContent = ZONE_PROFILES[zone] || '';
     root.append(node);
     app.cards[zone] = { node, f };
     app.series[zone] = { gas: [], temp: [] };
@@ -318,8 +319,8 @@ function renderZone(zone) {
   f('stale').hidden = !stale;
   f('stale').textContent = nodeOnline ? 'Dữ liệu cũ: không nhận được số đo' : 'node01 offline: dữ liệu cũ';
 
-  f('t').textContent = last.t == null ? '—' : `${fmt(last.t, 1)} °C`;
-  f('h').textContent = last.h == null ? '—' : `${fmt(last.h, 0)} %`;
+  f('t').textContent = last.t == null ? '—' : `${fmt(last.t, 1)} °C${s.temp_high ? ' (cao)' : ''}`;
+  f('h').textContent = last.h == null ? '—' : `${fmt(last.h, 0)} %${s.humid_high ? ' (cao)' : ''}`;
   f('gas').textContent = fmt(last.gas_raw);
 
   f('fan').textContent = s.fan === undefined ? '—' : s.fan ? 'Bật' : 'Tắt';

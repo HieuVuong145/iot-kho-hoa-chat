@@ -96,7 +96,10 @@
   <template id="zone-template">
     <article class="card zone">
       <header class="card-head">
-        <h2 data-f="name"></h2>
+        <div>
+          <h2 data-f="name"></h2>
+          <p class="muted small" data-f="profile"></p>
+        </div>
         <span class="badge" data-f="level"></span>
       </header>
       <div class="stale-note" data-f="stale" hidden>Dữ liệu cũ</div>
@@ -139,6 +142,7 @@
           <label>Ngưỡng báo động gas <input name="gas_alarm" type="number" min="1" max="4095" required></label>
           <label>Độ trễ gas <input name="gas_hyst" type="number" min="1" required></label>
           <label>Nhiệt độ tối đa (°C) <input name="t_max" type="number" step="0.5" min="1" max="80" required></label>
+          <label>Độ ẩm tối đa (%, 0 = tắt) <input name="h_max" type="number" step="1" min="0" max="95" required></label>
           <label>Chu kỳ gửi (ms) <input name="interval_ms" type="number" min="500" max="60000" step="100" required></label>
           <label>Thông gió sau báo động (s) <input name="purge_s" type="number" min="0" max="600" required></label>
           <button class="btn primary" type="submit" data-write>Lưu</button>

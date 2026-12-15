@@ -77,8 +77,13 @@ static const char* resetReason() {
   }
 }
 
-static ZoneConfig defaultConfig() {
-  return ZoneConfig{0, DEF_GAS_WARN, DEF_GAS_ALARM, DEF_GAS_HYST, (float)DEF_T_MAX, DEF_INTERVAL_MS, DEF_PURGE_S};
+// Hồ sơ mặc định từng khu, giống ZONE_DEFAULT_CONFIG trong shared/contract.js (SPEC 6.8a).
+static ZoneConfig defaultConfig(int zone) {
+  if (zone == 0)
+    return ZoneConfig{0, DEF_A_GAS_WARN, DEF_A_GAS_ALARM, DEF_GAS_HYST, (float)DEF_A_T_MAX, (float)DEF_A_H_MAX,
+                      DEF_INTERVAL_MS, DEF_A_PURGE_S};
+  return ZoneConfig{0, DEF_B_GAS_WARN, DEF_B_GAS_ALARM, DEF_GAS_HYST, (float)DEF_B_T_MAX, (float)DEF_B_H_MAX,
+                    DEF_INTERVAL_MS, DEF_B_PURGE_S};
 }
 
 static int zoneIndex(const char* zone) {
@@ -160,6 +165,7 @@ static void buildState(int which, JsonObject d, uint32_t now) {
     d["mode"] = z.manual(now) ? "MANUAL" : "AUTO";
     d["override_s"] = z.overrideSeconds(now);
     d["temp_high"] = z.tempHigh();
+    d["humid_high"] = z.humidHigh();
     d["dht"] = z.dhtOk() ? "ok" : "error";
     d["mq2"] = mq2Name(z.mq2());
     d["cfg_ver"] = z.config().cfg_ver;
@@ -369,7 +375,7 @@ static void onCommand(const char* zone, const char* text) {
 
 // Kiểm tra trường config theo đúng thứ tự shared/contract.js.
 static const char* parseConfig(JsonDocument& doc, ZoneConfig& c) {
-  static const char* KEYS[] = {"cfg_ver", "gas_warn", "gas_alarm", "gas_hyst", "t_max", "interval_ms", "purge_s"};
+  static const char* KEYS[] = {"cfg_ver", "gas_warn", "gas_alarm", "gas_hyst", "t_max", "h_max", "interval_ms", "purge_s"};
   for (const char* k : KEYS)
     if (!doc[k].is<float>()) {
       static char reason[32];
@@ -389,6 +395,7 @@ static const char* parseConfig(JsonDocument& doc, ZoneConfig& c) {
   c.gas_alarm = doc["gas_alarm"];
   c.gas_hyst = doc["gas_hyst"];
   c.t_max = doc["t_max"];
+  c.h_max = doc["h_max"];
   c.interval_ms = doc["interval_ms"];
   c.purge_s = doc["purge_s"];
   return validateConfig(c);
@@ -463,7 +470,7 @@ void setup() {
   bootCount = storageNextBoot();
   const uint32_t now = millis();
   for (int i = 0; i < NUM_ZONES; i++) {
-    ZoneConfig cfg = defaultConfig();
+    ZoneConfig cfg = defaultConfig(i);
     const bool stored = storageLoadConfig(i, cfg);
     zones[i] = new ZoneLogic(cfg, WARMUP_MS, now);
     Serial.printf("[node] %s: config %s v%ld\n", ZONE_NAMES[i], stored ? "NVS" : "mặc định", (long)cfg.cfg_ver);

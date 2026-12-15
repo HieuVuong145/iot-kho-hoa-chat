@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { ZoneLogic, BuzzerArbiter, GateLogic, MotionTrigger, SAMPLE_MS } from './logic.js';
 
-const CFG = { cfg_ver: 1, gas_warn: 1200, gas_alarm: 1800, gas_hyst: 150, t_max: 40, interval_ms: 2000, purge_s: 30 };
+const CFG = { cfg_ver: 1, gas_warn: 1200, gas_alarm: 1800, gas_hyst: 150, t_max: 40, h_max: 70, interval_ms: 2000, purge_s: 30 };
 
 // Tạo khu đã hết làm nóng, đang NORMAL ở thời điểm trả về.
 function readyZone() {
@@ -129,6 +129,20 @@ test('DHT11: 5 lần lỗi liên tiếp mới báo lỗi; nhiệt độ có tr�
   assert.deepEqual(z.fan(now), { fan: 1, reason: 'auto' });
   assert.equal(z.onDht(39.5, 60, now).length, 0);
   assert.equal(z.onDht(38.9, 60, now)[0].type, 'temp_clear');
+});
+
+test('độ ẩm: vượt h_max thì bật quạt, trễ 3 %; h_max = 0 thì tắt', () => {
+  const { z, now } = readyZone();
+  assert.equal(z.onDht(30, 70, now).length, 0);
+  assert.equal(z.onDht(30, 75, now)[0].type, 'humid_high');
+  assert.deepEqual(z.fan(now), { fan: 1, reason: 'auto' });
+  assert.equal(z.state(now).humid_high, true);
+  assert.equal(z.onDht(30, 68, now).length, 0);
+  assert.equal(z.onDht(30, 66.5, now)[0].type, 'humid_clear');
+  assert.deepEqual(z.fan(now), { fan: 0, reason: 'auto' });
+  assert.deepEqual(z.applyConfig({ ...CFG, cfg_ver: 2, h_max: 0 }), { ok: true, changed: true });
+  assert.equal(z.onDht(30, 99, now).length, 0);
+  assert.equal(z.applyConfig({ ...CFG, cfg_ver: 3, h_max: 10 }).reason, 'bad_h_max');
 });
 
 test('config: sai thì giữ bản cũ, trùng cfg_ver thì không đổi', () => {

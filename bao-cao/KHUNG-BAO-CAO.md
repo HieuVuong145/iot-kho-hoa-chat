@@ -20,7 +20,7 @@ Phần cứng hiện tại khác SPEC ở 2 điểm:
 - dashboard và Telegram.
 
 1.3 **Phạm vi và giới hạn:** không đo nồng độ ppm, không nhận diện bằng AI, không cập nhật firmware qua mạng (OTA). *(SPEC 1)*
-1.4 **Yêu cầu chức năng:** theo 2 nhóm người dùng, nhân viên kho và quản trị.
+1.4 **Yêu cầu chức năng:** theo 2 nhóm người dùng, nhân viên kho và quản trị. Nêu rõ 2 khu chứa 2 loại hóa chất khác nhau: Khu A chất dễ cháy, Khu B chất kỵ ẩm. *(SPEC 6.8a)*
 1.5 **Yêu cầu phi chức năng:** bảng NFR-1 đến NFR-9. *(SPEC 13.1)*
 
 ## Chương 2. Cơ sở lý thuyết và công nghệ
@@ -62,8 +62,9 @@ Phần cứng hiện tại khác SPEC ở 2 điểm:
 *(SPEC 5, `shared/contract.js`)*
 3.5 **Firmware node01:**
 - đọc cảm biến và phát hiện lỗi;
-- máy trạng thái gas;
+- máy trạng thái gas; cảnh báo nhiệt độ, độ ẩm;
 - bảng ưu tiên quạt;
+- hồ sơ ngưỡng riêng của 2 khu *(SPEC 6.8a)*;
 - phân xử còi;
 - máy trạng thái cổng, PIR, liên động an toàn;
 - cấu hình từ xa;

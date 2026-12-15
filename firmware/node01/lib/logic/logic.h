@@ -17,6 +17,7 @@ constexpr int FAULT_RAW = 50;             // raw dưới mức này coi như tu�
 constexpr uint32_t FAULT_HOLD_MS = 5000;
 constexpr int DHT_FAIL_LIMIT = 5;
 constexpr float TEMP_HYST = 1.0f;
+constexpr float HUM_HYST = 3.0f;  // độ ẩm phải xuống dưới h_max − 3 % mới hết cảnh báo
 constexpr uint32_t GATE_TIMEOUT_MS = 5000;
 constexpr uint32_t GATE_RESULT_MS = 5000;
 constexpr uint32_t GATE_BEEP_MS = 2000;
@@ -61,6 +62,7 @@ struct ZoneConfig {
   int32_t gas_alarm;
   int32_t gas_hyst;
   float t_max;
+  float h_max;  // 0 = không cảnh báo độ ẩm
   int32_t interval_ms;
   int32_t purge_s;
 };
@@ -136,6 +138,7 @@ class ZoneLogic {
   Mq2 mq2() const { return mq2_; }
   bool dhtOk() const { return dhtOk_; }
   bool tempHigh() const { return tempHigh_; }
+  bool humidHigh() const { return humidHigh_; }
   int gas() const { return gas_; }
   float t() const { return t_; }
   float h() const { return h_; }
@@ -171,6 +174,7 @@ class ZoneLogic {
   bool dhtOk_ = true;
   int dhtFails_ = 0;
   bool tempHigh_ = false;
+  bool humidHigh_ = false;
 };
 
 // ---------------------------------------------------------------------------

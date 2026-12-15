@@ -226,7 +226,7 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
 
 // hazmat/khuA/node01/state  (retained)
 {"zone":"khuA","level":"normal","fan":1,"fan_reason":"manual","mode":"MANUAL",
- "override_s":540,"temp_high":false,"dht":"ok","mq2":"ok","cfg_ver":3}
+ "override_s":540,"temp_high":false,"humid_high":false,"dht":"ok","mq2":"ok","cfg_ver":3}
 // fan_reason: alarm | purge | manual | fault | auto      (xem bảng 6.5)
 // override_s: số giây ghi đè tay còn lại, 0 khi AUTO
 // dht: ok | error;  mq2: ok | warmup | error
@@ -263,8 +263,8 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
 // ack của gate_check có thêm "event_id"
 
 // hazmat/khuA/node01/config  (retained)
-{"cfg_ver":4,"gas_warn":1200,"gas_alarm":1800,"gas_hyst":150,
- "t_max":40,"interval_ms":2000,"purge_s":30}
+{"cfg_ver":4,"gas_warn":1000,"gas_alarm":1500,"gas_hyst":150,
+ "t_max":35,"h_max":0,"interval_ms":2000,"purge_s":60}
 
 // hazmat/sys/node01/info  (retained)
 {"fw":"1.1.0","ip":"192.168.1.50","mac":"24:6F:28:AA:BB:CC","boot":12,
@@ -290,6 +290,7 @@ online
 | `gas_alarm` | node | critical | Vào ALARM |
 | `gas_clear` | node | info | Về NORMAL |
 | `temp_high` / `temp_clear` | node | warning / info | `t > t_max` / `t < t_max − 1` |
+| `humid_high` / `humid_clear` | node | warning / info | `h > h_max` / `h < h_max − 3` (chỉ khi `h_max > 0`) |
 | `sensor_error` / `sensor_ok` | node | warning / info | DHT11 hoặc MQ-2 lỗi / phục hồi; `value` = `"dht"` hoặc `"mq2"` |
 | `config_rejected` | node | warning | Config không hợp lệ; có trường `reason` |
 | `device_offline` / `device_online` | server | critical / info | Theo `status` của node01, cam01 |
@@ -361,6 +362,7 @@ Trạng thái: `WARMUP`, `NORMAL`, `WARN`, `ALARM`, `FAULT`.
 - Mỗi lần đổi giữa NORMAL, WARN và ALARM gửi một alert (`gas_warn`, `gas_alarm`, `gas_clear`).
 - Rời ALARM thì bắt đầu đếm `purge_s`.
 - Nhiệt độ: `t > t_max` → `temp_high = true` + alert; `t < t_max − 1` → `false` + `temp_clear`.
+- Độ ẩm (chỉ khi `h_max > 0`): `h > h_max` → `humid_high = true` + alert; `h < h_max − 3` → `false` + `humid_clear`. Đổi `h_max` về 0 khi đang cao thì hạ cờ, không gửi alert.
 
 ### 6.5 Bảng quyết định quạt (mỗi khu, xét từ trên xuống, dừng ở dòng đầu tiên đúng)
 
@@ -370,7 +372,7 @@ Trạng thái: `WARMUP`, `NORMAL`, `WARN`, `ALARM`, `FAULT`.
 | 2 | Chưa hết `purge_s` sau khi rời ALARM | BẬT | `purge` | Từ chối `purge_active` |
 | 3 | MANUAL, ghi đè còn hạn | Theo lệnh | `manual` | Chấp nhận |
 | 4 | AUTO, `level = FAULT` | BẬT | `fault` | Chấp nhận (thành MANUAL) |
-| 5 | AUTO, `level = WARN` hoặc `temp_high` | BẬT | `auto` | Chấp nhận (thành MANUAL) |
+| 5 | AUTO, `level = WARN` hoặc `temp_high` hoặc `humid_high` | BẬT | `auto` | Chấp nhận (thành MANUAL) |
 | 6 | AUTO, còn lại (kể cả WARMUP) | TẮT | `auto` | Chấp nhận (thành MANUAL) |
 
 - Lệnh `fan on` luôn được chấp nhận.
@@ -450,12 +452,27 @@ Cửa chỉ mở khi **cả hai điều kiện** đúng: người vào có phả
   - `cfg_ver > 0`
   - `0 < gas_hyst < gas_warn < gas_alarm ≤ 4095`
   - `0 < t_max ≤ 80`
+  - `h_max = 0` (tắt) hoặc `20 ≤ h_max ≤ 95`
   - `interval_ms ∈ [500, 60000]`
   - `purge_s ∈ [0, 600]`
 - Không hợp lệ → giữ config cũ, gửi `config_rejected` với `reason`. Cùng một bản sai (retained) chỉ báo một lần, không báo lại sau mỗi lần kết nối.
 - `cfg_ver` trùng bản đang lưu → bỏ qua (tránh ghi flash lặp mỗi lần kết nối lại, vì config là retained).
 - Khác → lưu NVS (namespace theo zone), áp dụng ngay không reset, cập nhật `cfg_ver` trong `state`.
-- Chưa có config trong NVS → dùng mặc định trong `config.h`, `cfg_ver = 0`.
+- Chưa có config trong NVS → dùng mặc định của khu trong `config.h` (`DEF_A_*`, `DEF_B_*`), `cfg_ver = 0`.
+
+### 6.8a Hồ sơ hai khu
+
+Mỗi khu giả định chứa một loại hóa chất, nên có ngưỡng mặc định riêng (`ZONE_DEFAULT_CONFIG` trong `shared/contract.js`; firmware giữ bản giống hệt trong `config.h`):
+
+| | Khu A: chất dễ cháy | Khu B: chất kỵ ẩm |
+| --- | --- | --- |
+| `gas_warn` / `gas_alarm` | 1000 / 1500 (báo sớm hơn) | 1200 / 1800 |
+| `t_max` | 35 °C | 40 °C |
+| `h_max` | 0 (chỉ hiển thị độ ẩm) | 70 % (vượt thì cảnh báo, bật quạt thông gió) |
+| `purge_s` | 60 s | 30 s |
+
+- Ngưỡng gas là số ADC, chốt lại sau khi hiệu chỉnh (13.3).
+- Server tạo config theo hồ sơ khi khởi tạo dữ liệu. Config cũ chưa có `h_max` được thay bằng hồ sơ mặc định và tăng `cfg_ver`.
 
 ### 6.9 Kết nối
 
@@ -611,7 +628,7 @@ HTML/CSS/JS thuần + Chart.js + Socket.IO client, giao diện tiếng Việt, d
   - Sau khi bấm hiện `Đang gửi…` → `Đã thực hiện` / `Bị từ chối: <lý do tiếng Việt>` / `Không phản hồi`.
   - Nút bị vô hiệu khi node offline.
 - **Còi:** khi có báo động, hiện banner đỏ toàn trang với nút `Tắt tiếng còi`, kèm số giây silence còn lại.
-- **Cấu hình mỗi khu:** form `gas_warn`, `gas_alarm`, `gas_hyst`, `t_max`, `interval_ms`, `purge_s`; nút Lưu; nhãn `Đã áp dụng (v4)` hoặc `Chờ thiết bị áp dụng (v5)`.
+- **Cấu hình mỗi khu:** form `gas_warn`, `gas_alarm`, `gas_hyst`, `t_max`, `h_max` (0 = tắt), `interval_ms`, `purge_s`; dưới tên khu hiện hồ sơ (Chất dễ cháy / Chất kỵ ẩm); số đo vượt ngưỡng có chữ "(cao)"; nút Lưu; nhãn `Đã áp dụng (v4)` hoặc `Chờ thiết bị áp dụng (v5)`.
 - **Cổng:** trạng thái hiện tại, dòng `Cửa: đã khóa/MỞ KHÓA · Kho: an toàn / chưa an toàn (Khu A)` (đỏ khi chưa an toàn) kèm nút `Thử mở khóa`, dòng `Tự kiểm tra khi có người: bật/tắt/đang khởi động · đang có người` kèm nút bật/tắt, nút `Kiểm tra cổng`, kết quả gần nhất kèm ảnh, lịch sử lượt kiểm tra. Nút `Chụp hiệu chỉnh` (gọi `/api/vision/test`) để chỉnh ngưỡng.
 - **Bảng sự cố:** mức, thời gian, nút `Xác nhận`; lọc theo mức; nút tải CSV.
 - **Đăng nhập:** chưa đăng nhập thì chỉ xem; các nút điều khiển và cấu hình yêu cầu đăng nhập.
@@ -698,6 +715,7 @@ topic readwrite hazmat/#
 | --- | --- | --- |
 | KB1 | Giám sát đa điểm 30 phút | Mất gói ≤ 1 %. Rút nguồn node01 → dashboard báo offline ≤ 10 s và có tin Telegram; cắm lại → online, `info.reset_reason` đúng. Tắt cam01 → offline ≤ 10 s |
 | KB2 | Xịt gas vào hộp Khu A | Quạt A + còi ≤ 2 s; Telegram ≤ 5 s; Khu B không đổi. Bấm `Tắt tiếng còi` → còi tắt, quạt A vẫn chạy. Hết gas → `gas_clear`, quạt chạy thêm `purge_s` rồi tắt |
+| KB2b | Hà hơi vào DHT11 Khu B (độ ẩm > 70 %) | `humid_high`, quạt B bật, không có còi; Khu A không đổi. Độ ẩm xuống < 67 % → `humid_clear`, quạt B tắt |
 | KB3 | Điều khiển và cấu hình từ xa | Ack ≤ 3 s. `fan off` khi ALARM bị từ chối. Ghi đè tay hết hạn tự về AUTO. Đổi ngưỡng → dashboard hiện "Đã áp dụng"; reset node01 → ngưỡng vẫn còn. Ngắt Wi-Fi rồi xịt gas → quạt vẫn tự bật; có mạng lại → alert được gửi bù (`queued: true`) |
 | KB4 | Kiểm tra cổng | Kết quả ≤ 2 s; đúng ≥ 85 % (≥ 60 lần thử: 3 mức sáng × có/không phản quang × 10). Vi phạm → LED đỏ, còi, ảnh trên dashboard và Telegram (1 tin). Kiểm tra từ dashboard/Telegram cho cùng phản ứng ở đèn. Tắt camera → từ chối ngay với lý do lỗi camera. Xịt gas Khu A rồi mặc áo phản quang đi tới → cửa không mở, lý do "Kho chưa an toàn (Khu A)", có tin Telegram; hết thông gió → đi tới lại thì cửa mở 5 s. Đi tới cổng → tự kiểm tra 1 lần (nguồn "cảm biến"); đứng yên trước cổng không bị kiểm tra lặp; tắt tự kiểm tra trên dashboard → đi tới không kích |
 | KB5 | Lỗi cảm biến | Rút dây A0 MQ-2 Khu B → `sensor_error` ≤ 6 s, quạt B bật, thẻ hiện "Lỗi cảm biến"; cắm lại → `sensor_ok`, làm nóng rồi về bình thường. Rút DHT11 → `t`, `h` = null, `sensor_error` |

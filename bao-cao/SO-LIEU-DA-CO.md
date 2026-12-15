@@ -6,7 +6,8 @@ Người làm phần cứng cập nhật file này mỗi khi đo được số m
 
 | Nội dung | Kết quả | Ghi chú |
 | --- | --- | --- |
-| Test logic firmware (`pio test -e native`) | 18/18 đạt | Máy trạng thái gas, bảng quyết định quạt, phân xử còi, cổng |
+| Test logic firmware (`pio test -e native`) | 19/19 đạt | Máy trạng thái gas, nhiệt độ, độ ẩm, bảng quyết định quạt, phân xử còi, cổng |
+| Bộ giả lập: hà hơi vào Khu B (độ ẩm ~84 %) | `humid_high`, chỉ quạt B bật; độ ẩm về ~61 % thì `humid_clear`, quạt B tắt | Dashboard và cơ sở dữ liệu ghi đúng cảnh báo |
 | Server và dashboard với bộ giả lập `tools/sim_node.js` | Chạy đúng | Hiện số đo, cảnh báo, lệnh và ACK |
 | Firmware node01, cam01 | Biên dịch và nạp được | |
 
@@ -28,6 +29,7 @@ Người làm phần cứng cập nhật file này mỗi khi đo được số m
 | --- | --- | --- | --- | --- |
 | KB1 | Giám sát 30 phút; rút nguồn node | Mất gói ≤ 1 %; báo offline ≤ 10 s | [CHỜ] | |
 | KB2 | Xịt gas vào Khu A | Quạt và còi ≤ 2 s; Telegram ≤ 5 s | [CHỜ] | |
+| KB2b | Hà hơi vào DHT11 Khu B | Quạt B bật, Khu A không đổi | [CHỜ] | |
 | KB3 | Điều khiển, cấu hình từ xa | ACK ≤ 3 s | [CHỜ] | |
 | KB4 | Kiểm tra cổng (≥ 60 lần thử) | Kết quả ≤ 2 s; đúng ≥ 85 % | [CHỜ] | |
 | KB5 | Rút dây cảm biến | Báo lỗi ≤ 6 s, quạt bật | [CHỜ] | |

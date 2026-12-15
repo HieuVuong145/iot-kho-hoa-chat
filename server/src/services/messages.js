@@ -23,6 +23,10 @@ export function alertText(a) {
       return `🌡️ ${zn(a.zone)}: nhiệt độ ${a.value} °C vượt ngưỡng ${a.threshold} °C.`;
     case 'temp_clear':
       return `🟢 ${zn(a.zone)}: nhiệt độ đã về dưới ngưỡng (${a.value} °C).`;
+    case 'humid_high':
+      return `💧 ${zn(a.zone)}: độ ẩm ${a.value} % vượt ngưỡng ${a.threshold} %. Quạt đã bật để thông gió.`;
+    case 'humid_clear':
+      return `🟢 ${zn(a.zone)}: độ ẩm đã về dưới ngưỡng (${a.value} %).`;
     case 'sensor_error':
       return `⚠️ ${zn(a.zone)}: lỗi cảm biến ${SENSOR_VI[a.value] || a.value}.${a.value === 'mq2' ? ' Quạt đã bật để an toàn.' : ''}`;
     case 'sensor_ok':

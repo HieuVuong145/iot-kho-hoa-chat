@@ -13,7 +13,7 @@ import path from 'node:path';
 import readline from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import mqtt from 'mqtt';
-import { DEFAULT_CONFIG, SENSOR_ZONES, CMD_ZONES, ZONE_NAMES, NODE_ID, topics, parseTopic } from '../shared/contract.js';
+import { ZONE_DEFAULT_CONFIG, SENSOR_ZONES, CMD_ZONES, ZONE_NAMES, NODE_ID, topics, parseTopic } from '../shared/contract.js';
 import { ZoneLogic, BuzzerArbiter, GateLogic, MotionTrigger, SAMPLE_MS } from './sim/logic.js';
 
 // ---------------------------------------------------------------------------
@@ -63,7 +63,7 @@ class Environment {
   constructor() {
     this.zones = {};
     for (const z of SENSOR_ZONES) {
-      this.zones[z] = { base: rand(560, 660), spike: null, mq2Unplugged: false, dhtUnplugged: false, heat: null };
+      this.zones[z] = { base: rand(560, 660), spike: null, mq2Unplugged: false, dhtUnplugged: false, heat: null, humid: null };
     }
     this.personUntil = 0;
   }
@@ -87,6 +87,11 @@ class Environment {
     this.zones[zone].heat = { temp, end: Date.now() + holdMs };
   }
 
+  // Hà hơi vào DHT11: độ ẩm lên `h` % trong holdMs.
+  breathe(zone, h, holdMs = 20000) {
+    this.zones[zone].humid = { h, end: Date.now() + holdMs };
+  }
+
   gasRaw(zone) {
     const z = this.zones[zone];
     if (z.mq2Unplugged) return Math.round(rand(0, 10));
@@ -107,8 +112,10 @@ class Environment {
     const z = this.zones[zone];
     if (z.dhtUnplugged) return { t: NaN, h: NaN };
     if (z.heat && Date.now() > z.heat.end) z.heat = null;
+    if (z.humid && Date.now() > z.humid.end) z.humid = null;
     const base = z.heat ? z.heat.temp : 27.5 + Math.sin(Date.now() / 60000);
-    return { t: Math.round((base + rand(-0.2, 0.2)) * 10) / 10, h: Math.round(rand(58, 62) * 10) / 10 };
+    const hBase = z.humid ? z.humid.h : 60;
+    return { t: Math.round((base + rand(-0.2, 0.2)) * 10) / 10, h: Math.round((hBase + rand(-2, 2)) * 10) / 10 };
   }
 }
 
@@ -134,7 +141,7 @@ class SimNode {
     const t = now();
     this.zones = {};
     for (const z of SENSOR_ZONES) {
-      const config = this.store.config[z] || { ...DEFAULT_CONFIG, cfg_ver: 0 };
+      const config = this.store.config[z] || { ...ZONE_DEFAULT_CONFIG[z], cfg_ver: 0 };
       this.zones[z] = new ZoneLogic(z, { config, warmupMs: WARMUP_MS, now: t });
     }
     this.buzzer = new BuzzerArbiter();
@@ -572,6 +579,7 @@ Phím tắt:
   a / b   xịt gas mức báo động vào Khu A / Khu B (20 s)
   w       xịt gas mức cảnh báo vào Khu A (20 s)
   t       nhiệt độ Khu A lên 45 °C (20 s)
+  u       hà hơi vào DHT11 Khu B: độ ẩm lên 85 % (20 s)
   f       bật/tắt lỗi MQ-2 Khu B (tuột dây)
   d       bật/tắt lỗi DHT11 Khu A
   p       bấm nút cổng
@@ -589,6 +597,7 @@ function handleKey(key, node, vision, env) {
     case 'a': return nodeOnly(() => { env.spray('khuA', 2400); log('sim', 'Xịt gas Khu A (báo động)'); });
     case 'b': return nodeOnly(() => { env.spray('khuB', 2400); log('sim', 'Xịt gas Khu B (báo động)'); });
     case 'w': return nodeOnly(() => { env.spray('khuA', 1450); log('sim', 'Xịt gas Khu A (cảnh báo)'); });
+    case 'u': return nodeOnly(() => { env.breathe('khuB', 85); log('sim', 'Độ ẩm Khu B lên 85 %'); });
     case 't': return nodeOnly(() => { env.heat('khuA', 45); log('sim', 'Khu A nóng lên 45 °C'); });
     case 'f': return nodeOnly(() => {
       const z = env.zones.khuB;

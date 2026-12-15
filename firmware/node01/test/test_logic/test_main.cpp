@@ -8,7 +8,7 @@
 
 using namespace hz;
 
-static const ZoneConfig CFG{1, 1200, 1800, 150, 40.0f, 2000, 30};
+static const ZoneConfig CFG{1, 1200, 1800, 150, 40.0f, 70.0f, 2000, 30};
 static Alerts alerts;
 
 static Duration dur(int32_t v) {
@@ -181,6 +181,35 @@ void test_dht_errors_and_temperature() {
   TEST_ASSERT_EQUAL(0, alerts.n);
   z.onDht(38.9f, 60, now, alerts);
   TEST_ASSERT_EQUAL_STRING("temp_clear", alerts.items[0].type);
+}
+
+void test_humidity_threshold() {
+  ZoneLogic z(CFG, 1000, 0);
+  uint32_t now = readyZone(z);
+  alerts.clear();
+  z.onDht(30, 70, now, alerts);
+  TEST_ASSERT_EQUAL(0, alerts.n);
+  z.onDht(30, 75, now, alerts);
+  TEST_ASSERT_EQUAL_STRING("humid_high", alerts.items[0].type);
+  TEST_ASSERT_TRUE(z.humidHigh());
+  TEST_ASSERT_TRUE(z.fan(now).on);
+  alerts.clear();
+  z.onDht(30, 68, now, alerts);
+  TEST_ASSERT_EQUAL(0, alerts.n);
+  z.onDht(30, 66.5f, now, alerts);
+  TEST_ASSERT_EQUAL_STRING("humid_clear", alerts.items[0].type);
+  TEST_ASSERT_FALSE(z.fan(now).on);
+  ZoneConfig off = CFG;
+  off.cfg_ver = 2;
+  off.h_max = 0;
+  TEST_ASSERT_TRUE(z.applyConfig(off).changed);
+  alerts.clear();
+  z.onDht(30, 99, now, alerts);
+  TEST_ASSERT_EQUAL(0, alerts.n);
+  ZoneConfig bad = CFG;
+  bad.cfg_ver = 3;
+  bad.h_max = 10;
+  TEST_ASSERT_EQUAL_STRING("bad_h_max", z.applyConfig(bad).reason);
 }
 
 void test_config_validation() {
@@ -415,6 +444,7 @@ int main(int, char**) {
   RUN_TEST(test_override_validation_and_auto);
   RUN_TEST(test_mq2_fault_and_recovery);
   RUN_TEST(test_dht_errors_and_temperature);
+  RUN_TEST(test_humidity_threshold);
   RUN_TEST(test_config_validation);
   RUN_TEST(test_buzzer_silence_rearm);
   RUN_TEST(test_buzzer_gate_pattern);

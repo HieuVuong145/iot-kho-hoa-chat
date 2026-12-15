@@ -20,6 +20,7 @@ const char* validateConfig(const ZoneConfig& c) {
   if (!(c.gas_warn < c.gas_alarm)) return "warn_not_below_alarm";
   if (c.gas_alarm > 4095) return "gas_alarm_over_4095";
   if (!(c.t_max > 0 && c.t_max <= 80)) return "bad_t_max";
+  if (!(c.h_max == 0 || (c.h_max >= 20 && c.h_max <= 95))) return "bad_h_max";
   if (c.interval_ms < 500 || c.interval_ms > 60000) return "bad_interval_ms";
   if (c.purge_s < 0 || c.purge_s > 600) return "bad_purge_s";
   return nullptr;
@@ -219,6 +220,24 @@ void ZoneLogic::onDht(float t, float h, uint32_t now, Alerts& out) {
     a.threshold = cfg_.t_max;
     out.add(a);
   }
+  // Độ ẩm (h_max = 0: tắt). Tắt ngưỡng khi đang cao thì hạ cờ, không phát alert.
+  if (cfg_.h_max <= 0) {
+    humidHigh_ = false;
+  } else if (!humidHigh_ && h > cfg_.h_max) {
+    humidHigh_ = true;
+    Alert a = makeAlert("humid_high", "warning");
+    a.hasValue = a.hasThreshold = true;
+    a.value = h;
+    a.threshold = cfg_.h_max;
+    out.add(a);
+  } else if (humidHigh_ && h < cfg_.h_max - HUM_HYST) {
+    humidHigh_ = false;
+    Alert a = makeAlert("humid_clear", "info");
+    a.hasValue = a.hasThreshold = true;
+    a.value = h;
+    a.threshold = cfg_.h_max;
+    out.add(a);
+  }
 }
 
 void ZoneLogic::tick(uint32_t now) {
@@ -243,7 +262,7 @@ FanDecision ZoneLogic::fan(uint32_t now) const {
   if (purgeActive_ && !reached(now, purgeUntil_)) return {true, FanReason::Purge};
   if (manual(now)) return {overrideOn_, FanReason::Manual};
   if (level_ == Level::Fault) return {true, FanReason::Fault};
-  if (level_ == Level::Warn || tempHigh_) return {true, FanReason::Auto};
+  if (level_ == Level::Warn || tempHigh_ || humidHigh_) return {true, FanReason::Auto};
   return {false, FanReason::Auto};
 }
 

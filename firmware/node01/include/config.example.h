@@ -39,12 +39,20 @@
 #define RELAY_ACTIVE_HIGH 1   // đặt jumper relay ở H (xem SPEC 4.3)
 #define BUZZER_ACTIVE_HIGH 1  // còi 2 chân: 1; module 3 chân kích mức thấp: 0
 
-// ---- Config mặc định khi NVS chưa có (cfg_ver = 0) ----
-#define DEF_GAS_WARN 1200
-#define DEF_GAS_ALARM 1800
+// ---- Config mặc định khi NVS chưa có (cfg_ver = 0), giống ZONE_DEFAULT_CONFIG trong shared/contract.js ----
 #define DEF_GAS_HYST 150
-#define DEF_T_MAX 40
 #define DEF_INTERVAL_MS 2000
-#define DEF_PURGE_S 30
+// Khu A: chất dễ cháy (ngưỡng gas, nhiệt độ chặt hơn; không cảnh báo độ ẩm)
+#define DEF_A_GAS_WARN 1000
+#define DEF_A_GAS_ALARM 1500
+#define DEF_A_T_MAX 35
+#define DEF_A_H_MAX 0
+#define DEF_A_PURGE_S 60
+// Khu B: chất kỵ ẩm (độ ẩm vượt DEF_B_H_MAX % thì cảnh báo và bật quạt)
+#define DEF_B_GAS_WARN 1200
+#define DEF_B_GAS_ALARM 1800
+#define DEF_B_T_MAX 40
+#define DEF_B_H_MAX 70
+#define DEF_B_PURGE_S 30
 
 #define WARMUP_MS 60000

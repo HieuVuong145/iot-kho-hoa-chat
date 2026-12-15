@@ -3,7 +3,7 @@
 #include <Preferences.h>
 
 static const char* NAMESPACES[2] = {"cfg_khuA", "cfg_khuB"};
-static const uint32_t CFG_MAGIC = 0x485A4331;  // "HZC1": đổi khi cấu trúc ZoneConfig đổi
+static const uint32_t CFG_MAGIC = 0x485A4332;  // "HZC2" (thêm h_max): đổi khi cấu trúc ZoneConfig đổi
 
 struct StoredConfig {
   uint32_t magic;

@@ -15,7 +15,7 @@
 | 3 | Server Node.js (`server/`) | Xong, đã chạy với sim |
 | 4 | Dashboard (`server/public/`) | Xong, đã chạy với sim |
 | 5 | Telegram bot | Xong, chưa thử với bot thật |
-| 6 | Firmware node01 (cả HC-SR501, cửa báo bằng đèn xanh/servo tùy chọn, liên động an toàn, tự dò broker) | 18 test logic đạt; đã nạp và kết nối MQTT được; đang lắp mạch đầy đủ |
+| 6 | Firmware node01 (cả HC-SR501, cửa báo bằng đèn xanh/servo tùy chọn, liên động an toàn, tự dò broker) | 19 test logic đạt; đã nạp và kết nối MQTT được; đang lắp mạch đầy đủ |
 | 7a | Firmware camera (`firmware/cam01`, từ CameraWebServer) | Đã nạp, chụp được ảnh (1,2–1,6 s) |
 | 7 | Dịch vụ vision (`vision/`) | Xong, đã thử với camera giả; chưa hiệu chỉnh với ESP32-CAM thật |
 | 8 | Xác thực + ACL Mosquitto | Cấu hình sẵn, chưa chạy thử |

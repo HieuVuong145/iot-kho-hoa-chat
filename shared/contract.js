@@ -15,8 +15,17 @@ export const DEFAULT_CONFIG = Object.freeze({
   gas_alarm: 1800,
   gas_hyst: 150,
   t_max: 40,
+  h_max: 0,           // độ ẩm tối đa (%); 0 = không cảnh báo độ ẩm
   interval_ms: 2000,
   purge_s: 30,
+});
+
+// Hồ sơ hai khu (SPEC 6.8a): mỗi khu chứa một loại hóa chất nên có ngưỡng riêng.
+// Ngưỡng gas là số ADC, chốt lại sau khi hiệu chỉnh MQ-2 (SPEC 13.3).
+export const ZONE_PROFILES = { khuA: 'Chất dễ cháy', khuB: 'Chất kỵ ẩm' };
+export const ZONE_DEFAULT_CONFIG = Object.freeze({
+  khuA: Object.freeze({ ...DEFAULT_CONFIG, gas_warn: 1000, gas_alarm: 1500, t_max: 35, h_max: 0, purge_s: 60 }),
+  khuB: Object.freeze({ ...DEFAULT_CONFIG, h_max: 70 }),
 });
 
 export const CONFIG_KEYS = ['cfg_ver', ...Object.keys(DEFAULT_CONFIG)];
@@ -77,6 +86,7 @@ export function validateConfig(cfg, { requireVersion = true } = {}) {
   if (!(cfg.gas_warn < cfg.gas_alarm)) return 'warn_not_below_alarm';
   if (cfg.gas_alarm > 4095) return 'gas_alarm_over_4095';
   if (!(cfg.t_max > 0 && cfg.t_max <= 80)) return 'bad_t_max';
+  if (!(cfg.h_max === 0 || (cfg.h_max >= 20 && cfg.h_max <= 95))) return 'bad_h_max';
   if (cfg.interval_ms < 500 || cfg.interval_ms > 60000) return 'bad_interval_ms';
   if (cfg.purge_s < 0 || cfg.purge_s > 600) return 'bad_purge_s';
   return null;

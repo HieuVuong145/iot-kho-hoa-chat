@@ -195,3 +195,4 @@ dialog label { display: grid; gap: 4px; }
   .snap { width: 100%; }
   .reading .value { font-size: 1.3rem; }
 }
+.card-head p { margin: 2px 0 0; }
