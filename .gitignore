@@ -21,9 +21,14 @@ __pycache__/
 
 # tools
 tools/.sim_state.json
+tools/logs/
 
 # tài liệu lắp mạch cá nhân (báo cáo chỉ cần SPEC và bao-cao/)
 docs/lap-rap-mo-phong.html
 docs/thu-nguon-3v3.html
 docs/so-do-dau-day.html
 docs/HUONG-DAN-LAP-RAP.md
+docs/kich-ban-demo.html
+
+# Video quay demo (nặng, chỉ để dựng video)
+video_demo/

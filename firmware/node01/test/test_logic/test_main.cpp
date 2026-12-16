@@ -157,6 +157,16 @@ void test_mq2_fault_and_recovery() {
   TEST_ASSERT_TRUE(hasType(all, "sensor_ok"));
 }
 
+void test_mq2_clean_air_low_raw_is_not_fault() {
+  // Không khí sạch qua cầu chia áp có khi chỉ đọc 50–60: không được báo tuột dây (lỗi gặp 16/12)
+  ZoneLogic z(CFG, 1000, 0);
+  uint32_t now = readyZone(z);
+  Alerts all;
+  now = feed(z, 47, 100, now, &all);
+  TEST_ASSERT_EQUAL(Level::Normal, z.level());
+  TEST_ASSERT_FALSE(hasType(all, "sensor_error"));
+}
+
 void test_dht_errors_and_temperature() {
   ZoneLogic z(CFG, 1000, 0);
   uint32_t now = readyZone(z);
@@ -443,6 +453,7 @@ int main(int, char**) {
   RUN_TEST(test_fan_off_rejected_and_override_expiry);
   RUN_TEST(test_override_validation_and_auto);
   RUN_TEST(test_mq2_fault_and_recovery);
+  RUN_TEST(test_mq2_clean_air_low_raw_is_not_fault);
   RUN_TEST(test_dht_errors_and_temperature);
   RUN_TEST(test_humidity_threshold);
   RUN_TEST(test_config_validation);

@@ -3,7 +3,7 @@
 Mỗi mục có gợi ý nội dung, kèm chỗ tham khảo trong [SPEC](../docs/SPEC-he-thong-IoT-kho-hoa-chat.md) hoặc trong code. Mục ghi **[CHỜ PHẦN CỨNG]** cần ảnh hoặc số đo thật, sẽ được cập nhật vào [SO-LIEU-DA-CO.md](SO-LIEU-DA-CO.md).
 
 Phần cứng hiện tại khác SPEC ở 2 điểm:
-- ESP32 30 chân ban đầu đã hỏng, được thay bằng **ESP32 DevKitC V4**. Tên chân giữ nguyên.
+- ESP32 30 chân ban đầu đã hỏng, được thay bằng **ESP32 DevKitC 38 chân (WROOM-32D)**. Số GPIO giữ nguyên, chỉ vị trí chân trên board khác.
 - Cửa **không dùng servo**: đèn xanh báo "cửa mở khóa".
 
 ---
@@ -81,31 +81,23 @@ Phần cứng hiện tại khác SPEC ở 2 điểm:
 - tự dò broker và camera.
 
 *(SPEC 11)*
-3.10 **Mô hình vật lý:** hộp 30 × 25 × 10 cm, nhìn từ trên xuống.
-```
-                        30 cm
-  ┌──────────────────┬──────────────────┐ ← vách sau: quạt A, quạt B hút ra ngoài
-  │  KHU A           │  KHU B           │
-  │   [MQ-2]         │   [MQ-2]         │  15 cm, kín, có nắp
-  │          [DHT11] │          [DHT11] │
-  │ o lỗ xịt gas     │ o lỗ xịt gas     │
-  ├────o─────────────┴──────────o───────┤ ← vách ngăn kín, o = lỗ luồn dây
-  │ [MB102 + breadboard]   [RELAY]      │  10 cm, khoang điều khiển
-  │  (LED, còi, nút)       [ESP32]      │
-  └──[CAM]───[PIR]────────[CỬA]─────────┘ ← mặt trước
-```
 
 ## Chương 4. Triển khai và kiểm thử
 4.1 **Môi trường và công cụ:** PlatformIO, Node.js, Python và OpenCV, Mosquitto, MongoDB. Khai báo công cụ AI đã dùng, nếu môn học yêu cầu. *(README gốc)*
-4.2 **Kiểm thử không cần phần cứng:** 18 test logic firmware, bộ giả lập node. *(SPEC 12, `tools/`)*
-4.3 **Lắp ráp phần cứng:** ảnh mạch và ảnh mô hình. **[CHỜ PHẦN CỨNG]**
-4.4 **Hiệu chỉnh:** ngưỡng gas và ngưỡng HSV. *(SPEC 13.3)* **[CHỜ PHẦN CỨNG]**
-4.5 **Kết quả theo kịch bản KB1–KB6:** đối chiếu với chỉ tiêu. *(SPEC 13.2)* **[CHỜ PHẦN CỨNG]**
+4.2 **Kiểm thử không cần phần cứng:** 20 test logic firmware, 18 test bộ giả lập, chạy toàn hệ thống với bộ giả lập node. *(SPEC 12, `tools/`)*
+4.3 **Lắp ráp phần cứng:** ảnh mạch thật có đánh số linh kiện, *Hình: `hinh/mach-thuc-te.jpg`*. Mô hình để dạng mạch rời trên mặt phẳng, có ghi nhãn từng khu.
+4.4 **Hiệu chỉnh:** ngưỡng gas và ngưỡng HSV. *(Số đo trong SO-LIEU-DA-CO.md.)* Ảnh ESP32-CAM chụp lúc kiểm tra cổng, có khung vùng xét và tỉ lệ dải phản quang: *Hình: `hinh/cam-khong-ao.jpg`* (tỉ lệ 0,000, từ chối), *`hinh/cam-co-ao.jpg`* (tỉ lệ 0,280, cho vào).
+4.5 **Kết quả kiểm thử trên mạch thật:** 5 phép thử đã chạy, kèm số đo. *(Bảng trong SO-LIEU-DA-CO.md.)* Ảnh cắt từ video demo, bên trái là mô hình thật, bên phải là dashboard cùng thời điểm:
+- rò gas Khu A: *Hình: `hinh/kq-gas-khuA.jpg`*;
+- độ ẩm Khu B: *`hinh/kq-do-am-khuB.jpg`*;
+- cổng, không áo, bị từ chối: *`hinh/kq-cong-khong-ao.jpg`*;
+- cổng, có áo, cho vào: *`hinh/kq-cong-co-ao.jpg`*;
+- cổng khi kho có gas, từ chối ngay: *`hinh/kq-cong-kho-co-gas.jpg`*.
 4.6 **Khó khăn và giải pháp.** *(SO-LIEU-DA-CO.md)*
-4.7 **Giao diện:** ảnh dashboard và tin Telegram. Chụp được ngay bằng bộ giả lập.
+4.7 **Giao diện:** dashboard lúc bình thường *(Hình: `hinh/dashboard-binh-thuong.jpg`)* và lúc báo động gas cả hai khu *(`hinh/dashboard-bao-dong.jpg`)*; Telegram: điều khiển quạt bằng lệnh *(`hinh/telegram-dieu-khien.jpg`)*, tin cảnh báo kèm nút và ảnh chụp cổng *(`hinh/telegram-canh-bao.jpg`)*.
 
 ## Chương 5. Kết luận
-5.1 **Kết quả đạt được**, đối chiếu với mục tiêu. **[CHỜ PHẦN CỨNG]**
+5.1 **Kết quả đạt được**, đối chiếu với mục tiêu.
 5.2 **Hạn chế:**
 - DHT11 sai số lớn;
 - MQ-2 không đo được ppm;

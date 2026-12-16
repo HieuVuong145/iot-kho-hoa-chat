@@ -10,7 +10,7 @@ Khoảng 16 slide cho 12–15 phút. Mỗi slide tối đa 4 gạch đầu dòng
 3. **Mục tiêu và phạm vi:** 5 mục tiêu; những gì không làm.
 4. **Kiến trúc hệ thống:** 3 tầng gồm thiết bị, MQTT, ứng dụng. *Hình: sơ đồ kiến trúc.*
 5. **Phần cứng:** ESP32 điều khiển 2 khu đo và cổng ra vào. *Hình: `hinh/so-do-dau-day-breadboard.png`.*
-6. **Mô hình kho:** hộp 30 × 25 × 10 cm. *Hình: ảnh mô hình thật* **[CHỜ PHẦN CỨNG]**
+6. **Mô hình thật:** ảnh mạch có đánh số linh kiện. *Hình: `hinh/mach-thuc-te.jpg`*
 7. **Giao thức MQTT:** cây topic; QoS 1, retained, LWT; lệnh có ACK.
 8. **Tự xử lý tại chỗ:** 2 khu 2 hồ sơ (A dễ cháy: gas, nhiệt độ; B kỵ ẩm: độ ẩm); máy trạng thái gas, thứ tự ưu tiên quạt; vẫn chạy khi mất mạng.
 9. **Kiểm tra người vào cổng:**

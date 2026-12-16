@@ -21,7 +21,7 @@
 
 ## 1. Tổng quan
 
-Đồ án môn học IoT, mô hình thu nhỏ (hộp bìa 30 × 25 × 10 cm chia 2 khu chứa và một khoang điều khiển). Hệ thống:
+Đồ án môn học IoT, mô hình thu nhỏ gồm 2 khu chứa và một cổng ra vào (linh kiện đặt trên mặt phẳng, ghi nhãn từng khu). Hệ thống:
 
 - **Giám sát nhiều điểm đo:** 2 khu (`khuA`, `khuB`), mỗi khu đo nhiệt độ, độ ẩm (DHT11) và khí gas/khói (MQ-2).
 - **Tự xử lý tại chỗ:** gas vượt ngưỡng thì ESP32 tự bật quạt hút của khu đó và còi, kể cả khi mất mạng.
@@ -37,7 +37,7 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
 
 ```
 [Tầng thiết bị]
-  node01 (ESP32 DevKit 30 chân)                  cam01 (ESP32-CAM OV3660)
+  node01 (ESP32 DevKitC 38 chân)                 cam01 (ESP32-CAM OV3660)
    ├─ Khu A: DHT11 #1, MQ-2 #1, relay+quạt A       └─ HTTP /capture, /status
    ├─ Khu B: DHT11 #2, MQ-2 #2, relay+quạt B
    ├─ Cổng: nút xin vào, LED đỏ/xanh
@@ -109,12 +109,12 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
 
 | Thiết bị | SL | Ghi chú |
 | --- | --- | --- |
-| ESP32 DevKit 30 chân (ESP32-WROOM-32, CH340, Type-C) | 1 | node01 |
+| ESP32 DevKitC 38 chân (ESP32-WROOM-32D, micro-USB); bản 30 chân ban đầu đã hỏng | 1 | node01. Board quá rộng cho breadboard: đặt cạnh, nối bằng dây đầu cái |
 | ESP32-CAM, cảm biến OV3660 + đế nạp ESP32-CAM-MB | 1 | cam01; xem mục 7 về OV3660 và cách nạp |
 | DHT11 module 3 chân | 2 | Khu A, Khu B |
 | MQ-2 module (A0, D0) | 2 | Khu A, Khu B |
 | Relay mini 2 kênh 5 V 10 A (BLK, có jumper H/L) | 1 | Quạt A, quạt B; đặt jumper **H** |
-| Quạt XD4010S05M (4010, DC 5 V, 0,11 A) | 2 | Gắn vào vách sau mỗi khu; dây đỏ +, đen − |
+| Quạt XD4010S05M (4010, DC 5 V, 0,11 A) | 2 | Gắn vào vách sau mỗi khu; dây xám (hoặc đỏ) +, đen −. Dây quạt ngắn: nối dài dây đen bằng jumper, quấn băng dính |
 | Còi TMB12A05 (còi tự kêu 5 V, 2 chân) | 1 | Dùng chung, nối thẳng GPIO (xem 4.3) |
 | LED đỏ, LED xanh 5 mm + trở 220 Ω | 1 + 1 (có dự phòng) | Đèn cổng |
 | Nút nhấn 4 chân | 1 | Nút "xin vào" (dự phòng: nút BOOT) |
@@ -133,8 +133,8 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
 | DHT11 Khu B (DATA) | 23 | Module có sẵn trở kéo lên |
 | MQ-2 Khu A (A0 qua chia áp) | 34 | ADC1, input-only |
 | MQ-2 Khu B (A0 qua chia áp) | 35 | ADC1, input-only |
-| Relay IN1 – quạt A | 26 | |
-| Relay IN2 – quạt B | 25 | |
+| Relay – quạt A | 26 | cắm vào IN của kênh có quạt Khu A (module đang dùng: IN2) |
+| Relay – quạt B | 25 | cắm vào IN của kênh có quạt Khu B (module đang dùng: IN1) |
 | Còi (+ vào GPIO, − vào GND) | 27 | Active-high, dòng ra tối đa (xem 4.3) |
 | LED đỏ | 33 | qua 220 Ω |
 | LED xanh | 32 | qua 220 Ω |
@@ -149,11 +149,11 @@ Phạm vi KHÔNG làm: đo khí độc cụ thể/ppm chính xác, đo áp suấ
   - Gần mức tối đa ADC bị bão hòa (raw 4095). Mức đó luôn cao hơn `gas_alarm` nên xử lý như báo động, không phải lỗi.
   - Trở 20 kΩ xuống GND giúp phát hiện tuột dây: A0 hở thì raw ≈ 0 (xem 6.3).
 - **MQ-2 cần làm nóng:** lần đầu dùng nên cấp điện 24 h để ổn định. Mỗi lần khởi động, bỏ qua gas trong `WARMUP_MS = 60000` (`gas_level: "warmup"`).
-- **Relay:** VCC relay nối 5 V, GND chung, IN1/IN2 nối GPIO26/25.
+- **Relay:** VCC relay nối 5 V, GND chung, GPIO26 nối IN của kênh có quạt Khu A, GPIO25 nối kênh có quạt Khu B. Kênh nào ứng với vít nào tùy module: thử lệnh `1` của firmware hwtest, quạt Khu A phải quay; ngược thì đổi chéo hai dây IN, không cần đụng dây quạt.
   - **Đặt jumper ở H (kích mức cao), `RELAY_ACTIVE_HIGH 1`.** Ở chế độ L, chân IN được kéo lên 5 V; mức HIGH 3,3 V của ESP32 có thể không đủ để nhả relay, nên quạt có thể bật mãi.
   - Ở chế độ H, lúc ESP32 khởi động chân đang thả nổi hoặc ở mức thấp nên relay vẫn nhả, đúng nguyên tắc fail-safe khi khởi động. Firmware vẫn ghi mức "tắt" vào chân trước rồi mới `pinMode(OUTPUT)`.
   - Thử ngay khi có relay: cấp 5 V, nối IN1 lần lượt vào 3V3 và GND của ESP32, nghe relay đóng và nhả đúng.
-- **Quạt:** 5 V → COM relay; NO → dây đỏ quạt; dây đen quạt → GND. Quạt không chổi than có mạch điều khiển bên trong nên phải nối đúng cực. Tụ 470 µF đặt giữa 5 V và GND, sát relay và quạt.
+- **Quạt:** 5 V → COM relay; NO → dây + của quạt (xám hoặc đỏ); dây đen quạt → GND. Quạt không chổi than có mạch điều khiển bên trong nên phải nối đúng cực. Tụ 470 µF đặt giữa 5 V và GND, sát relay và quạt.
 - **Còi:** nối thẳng chân + của còi vào GPIO27, chân − vào GND, không cần linh kiện thêm.
   - TMB12A05 là còi tự kêu (có mạch dao động bên trong), có cực: chân dài / dấu + là chân dương. Định mức 5 V khoảng 30 mA; ở 3,3 V thường vẫn kêu nhưng nhỏ hơn.
   - Nếu trên mặt còi có miếng dán ("REMOVE SEAL AFTER WASHING") thì bóc ra, còi kêu to hơn rõ.
@@ -339,7 +339,7 @@ online
 ### 6.3 Cảm biến và phát hiện lỗi
 
 - **MQ-2:** lấy mẫu mỗi 100 ms, `gas_raw` = trung bình trượt 5 mẫu.
-  - raw < 50 liên tục 5 s → `mq2 = error` (tuột dây), alert `sensor_error`.
+  - raw < 20 liên tục 5 s → `mq2 = error` (tuột dây; không khí sạch có thể chỉ đọc 50–60 nên ngưỡng phải thấp hơn hẳn), alert `sensor_error`.
   - Hết lỗi: raw ≥ 50 liên tục 5 s → `sensor_ok`, rồi làm nóng lại 60 s.
 - **DHT11:** đọc mỗi 2 s.
   - NaN thì giữ giá trị cũ. 5 lần lỗi liên tiếp → `dht = error`, telemetry gửi `t`, `h` = null, alert `sensor_error`.
@@ -520,7 +520,7 @@ Mỗi khu giả định chứa một loại hóa chất, nên có ngưỡng mặ
 - **Ảnh hiệu chỉnh với áo phản quang thật** (áo nhân viên môi trường: nền cam/vàng huỳnh quang + dải phản quang bạc):
   - Phần nhận là **dải bạc** (sáng, ít màu khi có flash). Nền cam/vàng có độ bão hòa cao nên mask `S ≤ S_MAX` tự loại.
   - Phản quang chỉ sáng mạnh khi đèn chiếu cùng hướng với camera, nên luôn bật flash và đứng cách camera 0,5–1,5 m. Dải bẩn hoặc mòn sẽ yếu hơn: thử trước.
-  - Camera đặt thấp trên hộp thì ngửa lên khoảng 20–30° để thấy ngực người đứng trước bàn; người đứng giữa khung hình (ROI mặc định là vùng giữa).
+  - Camera đặt thấp thì ngửa lên khoảng 20–30° để thấy ngực người đứng trước bàn; người đứng giữa khung hình (ROI mặc định là vùng giữa).
   - Bộ ảnh `noppe` **phải có áo trắng hoặc áo sáng màu**: đây là trường hợp dễ nhận nhầm nhất, nhất là với OV3660 (ảnh nhạt màu). Ví dụ 10 ảnh mặc áo phản quang (`ppe_*.jpg`), 5 ảnh áo trắng và 5 ảnh áo tối (`noppe_*.jpg`), cùng khoảng cách và ánh sáng lúc demo.
 - (Mở rộng nếu kịp) chế độ 2 ảnh: chụp có flash và không flash, dùng độ chênh độ sáng trong mask để loại áo trắng/đốm phản chiếu.
 
@@ -714,7 +714,7 @@ topic readwrite hazmat/#
 | # | Kịch bản | Đạt khi |
 | --- | --- | --- |
 | KB1 | Giám sát đa điểm 30 phút | Mất gói ≤ 1 %. Rút nguồn node01 → dashboard báo offline ≤ 10 s và có tin Telegram; cắm lại → online, `info.reset_reason` đúng. Tắt cam01 → offline ≤ 10 s |
-| KB2 | Xịt gas vào hộp Khu A | Quạt A + còi ≤ 2 s; Telegram ≤ 5 s; Khu B không đổi. Bấm `Tắt tiếng còi` → còi tắt, quạt A vẫn chạy. Hết gas → `gas_clear`, quạt chạy thêm `purge_s` rồi tắt |
+| KB2 | Xịt gas vào MQ-2 Khu A | Quạt A + còi ≤ 2 s; Telegram ≤ 5 s; Khu B không đổi. Bấm `Tắt tiếng còi` → còi tắt, quạt A vẫn chạy. Hết gas → `gas_clear`, quạt chạy thêm `purge_s` rồi tắt |
 | KB2b | Hà hơi vào DHT11 Khu B (độ ẩm > 70 %) | `humid_high`, quạt B bật, không có còi; Khu A không đổi. Độ ẩm xuống < 67 % → `humid_clear`, quạt B tắt |
 | KB3 | Điều khiển và cấu hình từ xa | Ack ≤ 3 s. `fan off` khi ALARM bị từ chối. Ghi đè tay hết hạn tự về AUTO. Đổi ngưỡng → dashboard hiện "Đã áp dụng"; reset node01 → ngưỡng vẫn còn. Ngắt Wi-Fi rồi xịt gas → quạt vẫn tự bật; có mạng lại → alert được gửi bù (`queued: true`) |
 | KB4 | Kiểm tra cổng | Kết quả ≤ 2 s; đúng ≥ 85 % (≥ 60 lần thử: 3 mức sáng × có/không phản quang × 10). Vi phạm → LED đỏ, còi, ảnh trên dashboard và Telegram (1 tin). Kiểm tra từ dashboard/Telegram cho cùng phản ứng ở đèn. Tắt camera → từ chối ngay với lý do lỗi camera. Xịt gas Khu A rồi mặc áo phản quang đi tới → cửa không mở, lý do "Kho chưa an toàn (Khu A)", có tin Telegram; hết thông gió → đi tới lại thì cửa mở 5 s. Đi tới cổng → tự kiểm tra 1 lần (nguồn "cảm biến"); đứng yên trước cổng không bị kiểm tra lặp; tắt tự kiểm tra trên dashboard → đi tới không kích |
@@ -728,10 +728,10 @@ Ghi số liệu:
 
 ### 13.3 Hiệu chỉnh ngưỡng gas (trước KB2)
 
-1. Cấp điện MQ-2 đủ lâu (lần đầu 24 h), đặt hộp ở không khí sạch.
+1. Cấp điện MQ-2 đủ lâu (lần đầu 24 h), đặt mạch ở chỗ không khí sạch.
 2. Ghi `gas_raw` 5 phút, lấy trung bình B.
 3. Đặt `gas_warn ≈ B + 300`, `gas_alarm ≈ B + 700`, `gas_hyst = 150`.
-4. Thử bằng bật lửa gas (xả gas, **không đánh lửa**) cách hộp 10 cm, chỉnh lại cho WARN/ALARM xảy ra đúng ý.
+4. Thử bằng bật lửa gas (xả gas, **không đánh lửa**) cách MQ-2 khoảng 10 cm, chỉnh lại cho WARN/ALARM xảy ra đúng ý.
 5. Ghi B và ngưỡng cuối vào báo cáo.
 
 ## 14. Thứ tự triển khai đề xuất cho Claude Code

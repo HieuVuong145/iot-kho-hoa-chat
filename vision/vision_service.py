@@ -35,7 +35,10 @@ MQTT_HOST = os.getenv("MQTT_HOST", "localhost")
 MQTT_PORT = int(os.getenv("MQTT_PORT", "1883"))
 MQTT_USER = os.getenv("MQTT_USER") or None
 MQTT_PASS = os.getenv("MQTT_PASS") or None
-CAM_HOST = os.getenv("CAM_HOST", "auto")  # "auto": dò bằng broadcast UDP (xem discover_cam)
+CAM_HOST = os.getenv("CAM_HOST", "auto")
+# Cỡ ảnh đặt lại mỗi khi camera online (camera quên sau khi khởi động lại). Trống = giữ mặc định của firmware (VGA).
+# 5 = QVGA 320×240: nhẹ hơn 4 lần, dùng khi Wi-Fi ở chỗ đặt CAM yếu; đủ để lọc dải phản quang.
+CAM_FRAMESIZE = os.getenv("CAM_FRAMESIZE", "").strip()  # "auto": dò bằng broadcast UDP (xem discover_cam)
 SNAP_DIR = (HERE / os.getenv("SNAP_DIR", "../server/public/snaps")).resolve()
 PARAMS = Params.from_env()
 
@@ -43,7 +46,8 @@ TOPIC_CMD = "hazmat/cong/cam01/cmd"
 TOPIC_VISION = "hazmat/cong/cam01/vision"
 TOPIC_STATUS = "hazmat/sys/cam01/status"
 
-CAPTURE_TIMEOUT_S = 3
+CAPTURE_TIMEOUT_S = 2  # một lần thử; ảnh 320×240 thường về trong 0,4–0,9 s
+CAPTURE_BUDGET_S = 4.2  # tổng thời gian cho mọi lần thử chụp; node01 chờ kết quả tối đa 5 s
 PING_INTERVAL_S = 3
 PING_TIMEOUT_S = 2
 PING_FAILS_OFFLINE = 2
@@ -86,18 +90,32 @@ def cam_url(path: str) -> str:
 
 
 def set_flash(level: int) -> None:
-    try:
-        requests.get(cam_url(f"/control?var=led_intensity&val={level}"), timeout=1)
-    except requests.RequestException:
-        pass  # firmware không hỗ trợ đèn flash: chụp không flash
+    # Tắt đèn thì thử lại vài lần: lệnh tắt bị rớt (Wi-Fi chập chờn) sẽ để đèn sáng mãi,
+    # ăn thêm ~0,2 A làm CAM thiếu nguồn và treo.
+    for _ in range(1 if level else 3):
+        try:
+            requests.get(cam_url(f"/control?var=led_intensity&val={level}"), timeout=2)
+            return
+        except requests.RequestException:
+            pass  # firmware không hỗ trợ đèn flash hoặc mạng rớt: chụp không flash / thử lại
 
 
 def grab_image() -> np.ndarray:
     with camera_lock:
         set_flash(255)
+        t0 = time.monotonic()
         try:
-            resp = requests.get(cam_url("/capture"), timeout=CAPTURE_TIMEOUT_S)
-            resp.raise_for_status()
+            # Wi-Fi yếu có khi đứt giữa ảnh: còn thời gian thì chụp lại một lần.
+            while True:
+                left = CAPTURE_BUDGET_S - (time.monotonic() - t0)
+                try:
+                    resp = requests.get(cam_url("/capture"), timeout=min(CAPTURE_TIMEOUT_S, max(left, 0.5)))
+                    resp.raise_for_status()
+                    break
+                except requests.RequestException:
+                    if CAPTURE_BUDGET_S - (time.monotonic() - t0) < 1.0:
+                        raise
+                    log.info("Chụp lỗi, thử lại")
         finally:
             set_flash(0)
     img = cv2.imdecode(np.frombuffer(resp.content, np.uint8), cv2.IMREAD_COLOR)
@@ -179,6 +197,11 @@ def pinger(client: mqtt.Client) -> None:
             new_state = False
         if new_state != cam_online:
             cam_online = new_state
+            if cam_online and CAM_FRAMESIZE:
+                try:
+                    requests.get(cam_url(f"/control?var=framesize&val={CAM_FRAMESIZE}"), timeout=PING_TIMEOUT_S)
+                except requests.RequestException:
+                    pass  # lần online sau sẽ đặt lại
             log.info("Camera %s (%s)", "online" if cam_online else "offline", cam_host or "chưa dò thấy")
             publish_status(client)
         stop.wait(PING_INTERVAL_S)

@@ -15,10 +15,11 @@
 | 3 | Server Node.js (`server/`) | Xong, đã chạy với sim |
 | 4 | Dashboard (`server/public/`) | Xong, đã chạy với sim |
 | 5 | Telegram bot | Xong, chưa thử với bot thật |
-| 6 | Firmware node01 (cả HC-SR501, cửa báo bằng đèn xanh/servo tùy chọn, liên động an toàn, tự dò broker) | 19 test logic đạt; đã nạp và kết nối MQTT được; đang lắp mạch đầy đủ |
+| 6 | Firmware node01 (cả HC-SR501, cửa báo bằng đèn xanh/servo tùy chọn, liên động an toàn, tự dò broker) | 20 test logic đạt; mạch đầy đủ đã chạy với MQTT (16/12) |
 | 7a | Firmware camera (`firmware/cam01`, từ CameraWebServer) | Đã nạp, chụp được ảnh (1,2–1,6 s) |
 | 7 | Dịch vụ vision (`vision/`) | Xong, đã thử với camera giả; chưa hiệu chỉnh với ESP32-CAM thật |
 | 8 | Xác thực + ACL Mosquitto | Cấu hình sẵn, chưa chạy thử |
+| 9a | Lắp và thử từng khối với `firmware/hwtest` (board DevKitC 38 chân) | Đèn, nút, còi, DHT, MQ-2, PIR đạt; relay nhận lệnh, còn nối quạt |
 | 9 | Kiểm thử trên phần cứng (KB1–KB6, SPEC 13) | Chưa |
 
 ## Cần cài
@@ -89,13 +90,17 @@ npm start                   # http://localhost:3000
 
 ```sh
 cd firmware/node01
-cp include/config.example.h include/config.h   # điền WIFI_SSID, WIFI_PASS, MQTT_HOST = IP của laptop
+cp include/config.example.h include/config.h   # điền WIFI_SSID, WIFI_PASS; MQTT_HOST để "auto"
 pio test -e native          # chạy test logic trên máy
 pio run -t upload           # nạp vào ESP32
 pio device monitor -b 115200
 ```
 
-`MQTT_HOST` là IP của laptop trong mạng Wi-Fi (`ipconfig getifaddr en0`), không phải `localhost`. Laptop và ESP32 phải cùng mạng 2.4 GHz.
+`MQTT_HOST "auto"`: node tự tìm laptop chạy server bằng UDP broadcast (server trả lời trên cổng 47883), đổi mạng không phải nạp lại. Cũng có thể ghi IP cố định của laptop. Laptop và ESP32 phải cùng mạng 2.4 GHz.
+
+**Kiểm tra phần cứng từng khối** (không cần Wi-Fi): nạp `firmware/hwtest` (`cd firmware/hwtest && pio run -t upload`), mở `pio device monitor`. Mỗi 2 s in một dòng DHT, MQ-2, nút, PIR; gõ `r` `g` `b` bật/tắt đèn đỏ, đèn xanh, còi; `1` `2` relay; `0` tắt hết; `d` dò chân OUT của DHT; `t` thử DHT và giải mã từng bit. Lắp xong thì nạp lại `firmware/node01`.
+
+**Đo số liệu cho kịch bản kiểm thử (SPEC 13.2):** trong lúc làm KB1–KB6, mở thêm một terminal chạy `cd tools && node kb_monitor.js`. Script nghe mọi bản tin MQTT, in ngay mất gói, độ trễ lệnh→ACK, thời gian quạt/còi phản ứng, kết quả và độ trễ cổng, thời gian báo lỗi cảm biến, thời gian phát hiện offline, số lần khởi động và heap; Ctrl+C in bảng tổng kết để chép vào `bao-cao/SO-LIEU-DA-CO.md`. Log đầy đủ ở `tools/logs/`. Thời gian tới dashboard và Telegram vẫn phải bấm giờ tay.
 
 Khi đã có node01 thật thì chạy sim với `--vision-only` (nếu chưa có ESP32-CAM) hoặc không chạy sim.
 

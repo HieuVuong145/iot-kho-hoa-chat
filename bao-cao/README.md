@@ -2,10 +2,11 @@
 
 | File | Nội dung |
 | --- | --- |
+| [TONG-QUAN-HE-THONG.md](TONG-QUAN-HE-THONG.md) | **Đọc trước:** hệ thống giám sát gì, các tình huống và cách phản ứng, 4 yêu cầu của thầy, kết quả đo, giới hạn |
 | [KHUNG-BAO-CAO.md](KHUNG-BAO-CAO.md) | Dàn ý báo cáo |
 | [KHUNG-SLIDE.md](KHUNG-SLIDE.md) | Dàn ý slide |
-| [SO-LIEU-DA-CO.md](SO-LIEU-DA-CO.md) | Số đo, kết quả thử, sự cố đã gặp. Sẽ được cập nhật khi kiểm thử phần cứng |
-| [hinh/](hinh/) | Sơ đồ đấu dây breadboard, sơ đồ chân ESP32 |
+| [SO-LIEU-DA-CO.md](SO-LIEU-DA-CO.md) | Số đo, kết quả thử trên mạch thật (16/12), sự cố đã gặp |
+| [hinh/](hinh/) | Sơ đồ đấu dây breadboard, sơ đồ chân ESP32, ảnh mạch thật, ảnh kết quả cắt từ video demo |
 
 Nguồn nội dung chính là [docs/SPEC-he-thong-IoT-kho-hoa-chat.md](../docs/SPEC-he-thong-IoT-kho-hoa-chat.md). Hướng dẫn cài đặt và chạy nằm ở [README](../README.md) gốc.
 
