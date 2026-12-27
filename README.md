@@ -4,6 +4,8 @@
 
 Đặc tả đầy đủ: [docs/SPEC-he-thong-IoT-kho-hoa-chat.md](docs/SPEC-he-thong-IoT-kho-hoa-chat.md). Mọi thay đổi chân cắm, topic, JSON phải sửa SPEC trước.
 
+**Triển khai từ đầu (cài đặt, cấu hình, nạp firmware, thứ tự chạy, kiểm tra):** [DEPLOY.md](DEPLOY.md).
+
 **Viết báo cáo và slide:** [bao-cao/](bao-cao/README.md): khung báo cáo, khung slide, số liệu đã đo.
 
 ## Tiến độ
