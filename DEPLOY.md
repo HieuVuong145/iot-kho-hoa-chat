@@ -7,6 +7,8 @@ Có hai cách chạy:
 - **Cách A – bộ giả lập:** chạy toàn bộ phần mềm mà không cần mạch, khoảng 10 phút. Nên làm trước để kiểm tra máy đã cài đúng.
 - **Cách B – mạch thật:** nạp firmware cho ESP32 (node01) và ESP32-CAM (cam01), rồi chạy cùng phần mềm trên máy tính.
 
+Giải nén gói mã nguồn, mở dòng lệnh ở thư mục gốc (thư mục chứa file này). Mọi lệnh bên dưới bắt đầu từ thư mục đó.
+
 ## 1. Các thành phần
 
 | Thành phần | Thư mục | Chạy trên | Cổng |
@@ -20,10 +22,11 @@ Có hai cách chạy:
 | Firmware kiểm tra phần cứng | `firmware/hwtest/` | ESP32 DevKitC | |
 | Bộ giả lập và công cụ đo | `tools/` | Máy tính | |
 | Hợp đồng MQTT dùng chung | `shared/contract.js` | Server và bộ giả lập dùng chung | |
+| Đặc tả hệ thống | `docs/` | Tài liệu, không cần để chạy | |
 
 Giữ nguyên cấu trúc thư mục: server và bộ giả lập đọc `shared/contract.js` theo đường dẫn tương đối.
 
-Đặc tả đầy đủ (chân cắm, chủ đề MQTT, nội dung bản tin, ngưỡng) nằm trong `docs/SPEC-he-thong-IoT-kho-hoa-chat.md`.
+Đặc tả đầy đủ (chân cắm, chủ đề MQTT, nội dung bản tin, ngưỡng, API) nằm trong [docs/SPEC-he-thong-IoT-kho-hoa-chat.md](docs/SPEC-he-thong-IoT-kho-hoa-chat.md). Chú thích dạng "SPEC 6.5" trong mã nguồn chỉ tới mục tương ứng của file này.
 
 ## 2. Phần mềm cần cài
 
@@ -96,11 +99,16 @@ Mở `http://localhost:3000`. Trong cửa sổ bộ giả lập, nhấn `h` đ�
 
 - Máy tính, ESP32 và ESP32-CAM phải cùng một mạng **Wi-Fi 2,4 GHz**. ESP32 không vào được mạng 5 GHz. Nếu dùng điểm phát từ iPhone, bật "Tối đa hóa tương thích".
 - Tường lửa của máy tính phải cho phép kết nối đến cổng TCP 1883 (MQTT), TCP 3000 (dashboard) và UDP 47883. Trên macOS, chọn **Cho phép** khi hệ thống hỏi lúc chạy Mosquitto và Node.js lần đầu.
-- Không cần sửa địa chỉ IP trong code. node01 tự tìm broker bằng gói UDP gửi tới mọi máy trong mạng (cổng 47883); dịch vụ ảnh tự tìm camera theo cách tương tự (cổng 47884). Đổi mạng không phải nạp lại firmware.
+- Không cần sửa địa chỉ IP trong code. node01 tự tìm broker bằng gói UDP gửi tới mọi máy trong mạng (cổng 47883); dịch vụ ảnh tự tìm camera theo cách tương tự (cổng 47884). Máy tính đổi địa chỉ IP thì không phải nạp lại firmware. Đổi sang Wi-Fi khác tên hoặc mật khẩu thì phải sửa `WIFI_SSID`, `WIFI_PASS` trong `config.h` và `wifi_config.h` rồi nạp lại cả hai bo.
 
 ### 4.2 Nạp firmware node01
 
-Sơ đồ đấu dây và chân GPIO: `docs/SPEC-he-thong-IoT-kho-hoa-chat.md`, mục 4.
+Đấu dây theo [đặc tả](docs/SPEC-he-thong-IoT-kho-hoa-chat.md): danh sách linh kiện ở mục 4.1, chân GPIO ở mục 4.2, lưu ý đấu nối ở mục 4.3. Trước khi cấp điện, kiểm tra:
+
+- DHT11 lấy điện từ thanh 3,3 V, không phải 5 V.
+- Chân A0 của mỗi MQ-2 qua cầu chia áp 10 kΩ / 20 kΩ rồi mới vào ESP32.
+- Jumper của relay đặt ở H.
+- ESP32 và mạch nguồn MB102 chung GND. Không nối 5 V vào chân VIN khi ESP32 đang cắm USB.
 
 ```sh
 cd firmware/node01
@@ -197,7 +205,7 @@ Sau đó điền tài khoản tương ứng vào `MQTT_USER`, `MQTT_PASS` trong 
 
 ## 7. File cấu hình phải tự tạo
 
-Gói mã nguồn không chứa mật khẩu Wi-Fi, mật khẩu quản trị hay token. Tạo các file sau từ file mẫu cùng thư mục:
+Gói mã nguồn không chứa mật khẩu Wi-Fi, mật khẩu quản trị hay token, cũng không chứa thư viện: `npm install`, `pip install` và `pio run` sẽ tự tải về. Tạo các file sau từ file mẫu cùng thư mục:
 
 | File cần tạo | Tạo từ | Điền |
 | --- | --- | --- |
