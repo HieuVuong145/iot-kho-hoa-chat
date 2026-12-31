@@ -65,7 +65,7 @@ DISCOVERY_PORT = 47884
 cam_host: str | None = None if CAM_HOST == "auto" else CAM_HOST
 
 
-def discover_cam(tries: int = 4) -> str | None:
+def discover_cam(tries: int = 4) -> str | None:  # [Role 4] Dò địa chỉ camera bằng UDP broadcast, cổng 47884
     """Phát "cam01?" tới UDP 47884 (broadcast), cam01 trả "cam01": lấy IP người trả lời.
     Router gia đình hay chặn multicast nên không dựa vào mDNS; broadcast thì luôn qua."""
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
@@ -83,13 +83,13 @@ def discover_cam(tries: int = 4) -> str | None:
     return None
 
 
-def cam_url(path: str) -> str:
+def cam_url(path: str) -> str:  # [Role 4] Ghép địa chỉ HTTP của camera
     if not cam_host:
         raise requests.ConnectionError("chưa dò thấy camera")
     return f"http://{cam_host}{path}"
 
 
-def set_flash(level: int) -> None:
+def set_flash(level: int) -> None:  # [Role 4] Bật/tắt đèn flash qua HTTP
     # Tắt đèn thì thử lại vài lần: lệnh tắt bị rớt (Wi-Fi chập chờn) sẽ để đèn sáng mãi,
     # ăn thêm ~0,2 A làm CAM thiếu nguồn và treo.
     for _ in range(1 if level else 3):
@@ -100,7 +100,7 @@ def set_flash(level: int) -> None:
             pass  # firmware không hỗ trợ đèn flash hoặc mạng rớt: chụp không flash / thử lại
 
 
-def grab_image() -> np.ndarray:
+def grab_image() -> np.ndarray:  # [Role 4] LẤY MỘT ẢNH từ camera: bật flash, GET /capture, tắt flash
     with camera_lock:
         set_flash(255)
         t0 = time.monotonic()
@@ -124,7 +124,7 @@ def grab_image() -> np.ndarray:
     return img
 
 
-def process(client: mqtt.Client, cmd: dict) -> None:
+def process(client: mqtt.Client, cmd: dict) -> None:  # [Role 4] XỬ LÝ MỘT LƯỢT: lấy ảnh, tìm phản quang, lưu ảnh, gửi kết quả MQTT
     started = cmd["_received"]
     event_id = str(cmd.get("event_id", ""))
     result: dict = {
@@ -157,7 +157,7 @@ def process(client: mqtt.Client, cmd: dict) -> None:
                  result["bright_ratio"], result["latency_ms"])
 
 
-def worker(client: mqtt.Client) -> None:
+def worker(client: mqtt.Client) -> None:  # [Role 4] Lấy lần lượt từng lệnh chụp ra xử lý
     while not stop.is_set():
         try:
             cmd = jobs.get(timeout=0.5)
@@ -169,12 +169,12 @@ def worker(client: mqtt.Client) -> None:
             log.exception("Lỗi xử lý lệnh chụp")
 
 
-def publish_status(client: mqtt.Client) -> None:
+def publish_status(client: mqtt.Client) -> None:  # [Role 4] Báo camera online/offline qua MQTT
     if cam_online is not None:
         client.publish(TOPIC_STATUS, "online" if cam_online else "offline", qos=1, retain=True)
 
 
-def pinger(client: mqtt.Client) -> None:
+def pinger(client: mqtt.Client) -> None:  # [Role 4] Kiểm tra camera mỗi 3 giây
     global cam_online, cam_host
     fails = 0
     while not stop.is_set():
@@ -207,7 +207,7 @@ def pinger(client: mqtt.Client) -> None:
         stop.wait(PING_INTERVAL_S)
 
 
-def on_connect(client: mqtt.Client, _userdata, _flags, reason_code, _props) -> None:
+def on_connect(client: mqtt.Client, _userdata, _flags, reason_code, _props) -> None:  # [Role 4] Nối được MQTT thì đăng ký nhận lệnh chụp
     if reason_code.is_failure:
         log.error("Kết nối MQTT bị từ chối: %s", reason_code)
         return
@@ -216,7 +216,7 @@ def on_connect(client: mqtt.Client, _userdata, _flags, reason_code, _props) -> N
     publish_status(client)  # LWT có thể đã ghi "offline" khi mất kết nối trước đó
 
 
-def on_message(_client: mqtt.Client, _userdata, msg: mqtt.MQTTMessage) -> None:
+def on_message(_client: mqtt.Client, _userdata, msg: mqtt.MQTTMessage) -> None:  # [Role 4] NHẬN LỆNH CHỤP TỪ ESP32 qua MQTT, đưa vào hàng đợi
     try:
         cmd = json.loads(msg.payload)
     except ValueError:
@@ -231,7 +231,7 @@ def on_message(_client: mqtt.Client, _userdata, msg: mqtt.MQTTMessage) -> None:
         log.warning("Hàng đợi chụp đầy, bỏ %s", cmd.get("event_id"))
 
 
-def main() -> None:
+def main() -> None:  # [Role 4] Khởi động dịch vụ xử lý ảnh
     client = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id="vision", clean_session=True)
     if MQTT_USER:
         client.username_pw_set(MQTT_USER, MQTT_PASS)

@@ -5,16 +5,16 @@ import bus from '../bus.js';
 
 let publish = () => {};
 
-export function setPublisher(fn) {
+export function setPublisher(fn) {  // [Role 3] Nhận hàm gửi MQTT từ mqtt.js
   publish = fn;
 }
 
-function publishConfig(zone, cfg) {
+function publishConfig(zone, cfg) {  // [Role 3] Gửi ngưỡng xuống ESP32 (retained, QoS 1)
   publish(topics.config(zone), JSON.stringify(cfg), { qos: 1, retain: true });
 }
 
 /** Cập nhật config từ dashboard. Ném lỗi 400 nếu không hợp lệ. */
-export async function updateConfig(zone, body) {
+export async function updateConfig(zone, body) {  // [Role 3] ĐỔI NGƯỠNG: kiểm tra, tăng phiên bản, lưu, gửi xuống
   if (!SENSOR_ZONES.includes(zone)) throw Object.assign(new Error('zone không có cấu hình'), { status: 400 });
   const reason = validateConfig(body, { requireVersion: false });
   if (reason) throw Object.assign(new Error(`config không hợp lệ: ${reason}`), { status: 400, reason });
@@ -32,7 +32,7 @@ export async function updateConfig(zone, body) {
 }
 
 /** Publish lại config của mọi khu (mỗi lần server kết nối MQTT). */
-export async function publishAllConfigs() {
+export async function publishAllConfigs() {  // [Role 3] Gửi lại ngưỡng mọi khu khi server vừa nối MQTT
   const points = await Point.find({ zone: { $in: SENSOR_ZONES } }).lean();
   for (const p of points) if (p.config) publishConfig(p.zone, p.config);
 }

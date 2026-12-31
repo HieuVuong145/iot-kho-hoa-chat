@@ -10,7 +10,7 @@ struct StoredConfig {
   hz::ZoneConfig cfg;
 };
 
-uint32_t storageNextBoot() {
+uint32_t storageNextBoot() {  // [Role 1] Đếm số lần khởi động, lưu trong flash
   Preferences p;
   p.begin("node", false);
   const uint32_t boot = p.getUInt("boot", 0) + 1;
@@ -19,7 +19,7 @@ uint32_t storageNextBoot() {
   return boot;
 }
 
-bool storageLoadConfig(int zone, hz::ZoneConfig& out) {
+bool storageLoadConfig(int zone, hz::ZoneConfig& out) {  // [Role 1] Đọc ngưỡng đã lưu; hỏng hoặc chưa có thì trả false
   Preferences p;
   p.begin(NAMESPACES[zone], true);
   StoredConfig s;
@@ -30,7 +30,7 @@ bool storageLoadConfig(int zone, hz::ZoneConfig& out) {
   return true;
 }
 
-void storageSaveConfig(int zone, const hz::ZoneConfig& cfg) {
+void storageSaveConfig(int zone, const hz::ZoneConfig& cfg) {  // [Role 1] Lưu ngưỡng vào flash (NVS), mất điện vẫn còn
   Preferences p;
   p.begin(NAMESPACES[zone], false);
   StoredConfig s{CFG_MAGIC, cfg};
@@ -38,7 +38,7 @@ void storageSaveConfig(int zone, const hz::ZoneConfig& cfg) {
   p.end();
 }
 
-bool storageLoadPirEnabled() {
+bool storageLoadPirEnabled() {  // [Role 1] Đọc cài đặt bật/tắt PIR
   Preferences p;
   p.begin("node", true);
   const bool on = p.getBool("pir", true);
@@ -46,7 +46,7 @@ bool storageLoadPirEnabled() {
   return on;
 }
 
-void storageSavePirEnabled(bool on) {
+void storageSavePirEnabled(bool on) {  // [Role 1] Lưu cài đặt bật/tắt PIR
   Preferences p;
   p.begin("node", false);
   p.putBool("pir", on);

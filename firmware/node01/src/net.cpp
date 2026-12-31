@@ -17,10 +17,10 @@ static volatile uint32_t generation = 0;
 
 static const char* TOPIC_STATUS = "hazmat/sys/" NODE_ID "/status";
 
-bool netConnected() { return connectedFlag; }
-uint32_t netGeneration() { return generation; }
+bool netConnected() { return connectedFlag; }  // [Role 1] Đang kết nối MQTT hay không
+uint32_t netGeneration() { return generation; }  // [Role 1] Đếm số lần kết nối lại, để biết lúc nào cần gửi bù
 
-bool netPublish(const char* topic, const char* payload, bool retained, uint8_t qos) {
+bool netPublish(const char* topic, const char* payload, bool retained, uint8_t qos) {  // [Role 1] Đưa bản tin vào hàng đợi gửi, không chờ mạng
   if (!connectedFlag) return false;
   static NetMessage m;  // chỉ gọi từ loop(): dùng biến tĩnh để không tốn stack
   strlcpy(m.topic, topic, sizeof(m.topic));
@@ -33,10 +33,10 @@ bool netPublish(const char* topic, const char* payload, bool retained, uint8_t q
   return xQueueSend(outbox, &m, 0) == pdTRUE;
 }
 
-bool netReceive(NetMessage& out) { return xQueueReceive(inbox, &out, 0) == pdTRUE; }
+bool netReceive(NetMessage& out) { return xQueueReceive(inbox, &out, 0) == pdTRUE; }  // [Role 1] Lấy một bản tin đã nhận ra khỏi hàng đợi
 
 // Gọi trong mqtt.loop() (task mạng): chỉ chép vào hàng đợi, không publish ở đây.
-static void onMessage(MQTTClient*, char topic[], char bytes[], int length) {
+static void onMessage(MQTTClient*, char topic[], char bytes[], int length) {  // [Role 1] ĐƯỢC GỌI KHI CÓ BẢN TIN MQTT TỚI: chỉ chép vào hàng đợi
   static NetMessage m;
   strlcpy(m.topic, topic, sizeof(m.topic));
   const int n = length < (int)sizeof(m.payload) - 1 ? length : (int)sizeof(m.payload) - 1;
@@ -47,7 +47,7 @@ static void onMessage(MQTTClient*, char topic[], char bytes[], int length) {
 
 // MQTT_HOST "auto": phát broadcast UDP "hazmat?" (cổng 47883), server trên laptop trả lời
 // "hazmat-broker <cổng>"; IP người trả lời là broker. Router chặn multicast vẫn cho broadcast qua.
-static bool discoverBroker(IPAddress& ip, uint16_t& port) {
+static bool discoverBroker(IPAddress& ip, uint16_t& port) {  // [Role 1] Dò địa chỉ broker bằng UDP broadcast, cổng 47883
   WiFiUDP udp;
   if (!udp.begin(47885)) return false;
   bool found = false;
@@ -79,7 +79,7 @@ static bool discoverBroker(IPAddress& ip, uint16_t& port) {
 //  - "auto": dò bằng broadcast (ở trên);
 //  - "ten-may.local": mDNS (chỉ chạy khi router không chặn multicast);
 //  - IP: dùng thẳng.
-static bool resolveBroker() {
+static bool resolveBroker() {  // [Role 1] Xác định địa chỉ broker: tự dò, tên máy hoặc IP cố định
   static const char* host = MQTT_HOST;
   static const size_t len = strlen(host);
   static IPAddress last;
@@ -118,7 +118,7 @@ static bool resolveBroker() {
   return true;
 }
 
-static bool connectMqtt() {
+static bool connectMqtt() {  // [Role 1] Kết nối broker, đặt Last Will, đăng ký topic lệnh và cấu hình
   if (!resolveBroker()) return false;
   mqtt.setWill(TOPIC_STATUS, "offline", true, 1);
   const char* user = strlen(MQTT_USER) ? MQTT_USER : nullptr;
@@ -145,7 +145,7 @@ static bool connectMqtt() {
   return true;
 }
 
-static void netTask(void*) {
+static void netTask(void*) {  // [Role 1] Tác vụ mạng chạy riêng ở lõi 0: giữ Wi-Fi, MQTT, gửi hàng đợi
   esp_task_wdt_add(nullptr);
   uint32_t lastTry = 0;
   bool wifiWasUp = false;
@@ -199,7 +199,7 @@ static void netTask(void*) {
   }
 }
 
-void netBegin() {
+void netBegin() {  // [Role 1] Khởi động phần mạng: hàng đợi, Wi-Fi, MQTT, tạo tác vụ ở lõi 0
   inbox = xQueueCreate(8, sizeof(NetMessage));
   outbox = xQueueCreate(24, sizeof(NetMessage));
 

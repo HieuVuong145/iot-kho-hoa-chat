@@ -54,7 +54,7 @@ export const topics = {
 };
 
 /** Tách topic `hazmat/{zone}/{node}/{type}`; trả null nếu không đúng dạng. */
-export function parseTopic(topic) {
+export function parseTopic(topic) {  // [Role 3] Tách topic thành khu, thiết bị, loại bản tin
   const parts = topic.split('/');
   if (parts.length !== 4 || parts[0] !== ROOT) return null;
   const [, zone, node, type] = parts;
@@ -62,7 +62,7 @@ export function parseTopic(topic) {
 }
 
 /** Lấy thời lượng lệnh: thiếu thì dùng mặc định, sai thì trả null. */
-export function pickDuration(value, limit) {
+export function pickDuration(value, limit) {  // [Role 3] Lấy thời lượng lệnh, sai giới hạn thì trả null
   if (value === undefined || value === null) return limit.def;
   if (!Number.isInteger(value) || value < limit.min || value > limit.max) return null;
   return value;
@@ -72,7 +72,7 @@ export function pickDuration(value, limit) {
  * Kiểm tra config đầy đủ (SPEC 6.8). Trả null nếu hợp lệ, ngược lại là lý do.
  * requireVersion=false dùng cho body REST (server tự gán cfg_ver).
  */
-export function validateConfig(cfg, { requireVersion = true } = {}) {
+export function validateConfig(cfg, { requireVersion = true } = {}) {  // [Role 3] Kiểm tra cấu hình ngưỡng
   if (!cfg || typeof cfg !== 'object' || Array.isArray(cfg)) return 'not_object';
   const keys = requireVersion ? CONFIG_KEYS : Object.keys(DEFAULT_CONFIG);
   for (const k of keys) {
@@ -93,7 +93,7 @@ export function validateConfig(cfg, { requireVersion = true } = {}) {
 }
 
 /** Chỉ giữ các trường config hợp lệ (bỏ trường lạ). */
-export function pickConfig(cfg) {
+export function pickConfig(cfg) {  // [Role 3] Chỉ giữ các trường cấu hình hợp lệ
   const out = {};
   for (const k of CONFIG_KEYS) if (k in cfg) out[k] = cfg[k];
   return out;

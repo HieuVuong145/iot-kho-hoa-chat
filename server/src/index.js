@@ -19,7 +19,7 @@ const SOCKET_EVENTS = [
   'device_info', 'vision', 'gate', 'point', 'server_status',
 ];
 
-async function main() {
+async function main() {  // [Role 3] KHỞI ĐỘNG SERVER: MongoDB, web, Socket.IO, MQTT, Telegram
   await mongoose.connect(config.mongoUrl, { serverSelectionTimeoutMS: 5000 });
   console.log(`[db] Đã kết nối ${config.mongoUrl}`);
   await seed();

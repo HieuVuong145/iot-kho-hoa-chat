@@ -24,14 +24,14 @@ import numpy as np
 
 
 @dataclass(frozen=True)
-class Params:
+class Params:  # [Role 4] Các ngưỡng lọc màu và vùng ảnh cần xét
     s_max: int = 60                # độ bão hòa tối đa (màu trắng/bạc của dải phản quang)
     v_min: int = 220               # độ sáng tối thiểu
     ratio_threshold: float = 0.02  # tỉ lệ điểm sáng trong ROI để coi là có phản quang
     roi: tuple[float, float, float, float] = (0.25, 0.2, 0.75, 0.8)  # x1, y1, x2, y2 theo tỉ lệ
 
     @staticmethod
-    def from_env() -> "Params":
+    def from_env() -> "Params":  # [Role 4] Đọc ngưỡng từ file .env
         roi = tuple(float(v) for v in os.getenv("ROI", "0.25,0.2,0.75,0.8").split(","))
         if len(roi) != 4 or not (0 <= roi[0] < roi[2] <= 1 and 0 <= roi[1] < roi[3] <= 1):
             raise ValueError(f"ROI không hợp lệ: {roi}")
@@ -44,7 +44,7 @@ class Params:
 
 
 @dataclass
-class Result:
+class Result:  # [Role 4] Kết quả: đạt hay không, tỉ lệ điểm sáng
     ppe: bool
     bright_ratio: float
     roi_rect: tuple[int, int, int, int]  # x1, y1, x2, y2 theo pixel
@@ -54,13 +54,13 @@ class Result:
 _KERNEL = np.ones((3, 3), np.uint8)
 
 
-def roi_rect(shape: tuple[int, ...], roi: tuple[float, float, float, float]) -> tuple[int, int, int, int]:
+def roi_rect(shape: tuple[int, ...], roi: tuple[float, float, float, float]) -> tuple[int, int, int, int]:  # [Role 4] Đổi vùng cần xét từ tỉ lệ sang điểm ảnh
     h, w = shape[:2]
     x1, y1, x2, y2 = roi
     return int(x1 * w), int(y1 * h), int(x2 * w), int(y2 * h)
 
 
-def detect(img_bgr: np.ndarray, params: Params = Params()) -> Result:
+def detect(img_bgr: np.ndarray, params: Params = Params()) -> Result:  # [Role 4] TÌM DẢI PHẢN QUANG: lọc điểm rất sáng, ít màu rồi tính tỉ lệ
     """Cắt ROI → HSV → mask S ≤ S_MAX và V ≥ V_MIN → morphology open 3×3 → tỉ lệ điểm sáng."""
     if img_bgr is None or img_bgr.size == 0:
         raise ValueError("Ảnh rỗng")
@@ -73,7 +73,7 @@ def detect(img_bgr: np.ndarray, params: Params = Params()) -> Result:
     return Result(ppe=ratio >= params.ratio_threshold, bright_ratio=ratio, roi_rect=(x1, y1, x2, y2), mask=mask)
 
 
-def annotate(img_bgr: np.ndarray, result: Result, params: Params = Params()) -> np.ndarray:
+def annotate(img_bgr: np.ndarray, result: Result, params: Params = Params()) -> np.ndarray:  # [Role 4] Vẽ khung và tô vàng vùng được tính lên ảnh
     """Vẽ khung ROI (xanh = có phản quang, đỏ = không) và tô vàng các điểm được tính."""
     out = img_bgr.copy()
     x1, y1, x2, y2 = result.roi_rect
@@ -89,7 +89,7 @@ def annotate(img_bgr: np.ndarray, result: Result, params: Params = Params()) -> 
     return out
 
 
-def expected_from_name(path: Path) -> bool | None:
+def expected_from_name(path: Path) -> bool | None:  # [Role 4] Đoán nhãn đúng từ tên ảnh mẫu
     name = path.stem.lower()
     if "noppe" in name:
         return False
@@ -98,7 +98,7 @@ def expected_from_name(path: Path) -> bool | None:
     return None
 
 
-def main(argv: list[str]) -> int:
+def main(argv: list[str]) -> int:  # [Role 4] Chạy thử trên ảnh mẫu để chọn ngưỡng
     ap = argparse.ArgumentParser(description="Chạy phát hiện phản quang trên ảnh mẫu")
     ap.add_argument("images", nargs="+", type=Path)
     ap.add_argument("--s-max", type=int)

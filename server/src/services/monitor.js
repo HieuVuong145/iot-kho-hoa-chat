@@ -8,11 +8,11 @@ import bus from '../bus.js';
 const lastSeen = {}; // zone → ms, tính từ lúc server chạy (tránh báo nhầm khi vừa khởi động)
 const startedAt = Date.now();
 
-export function noteTelemetry(zone) {
+export function noteTelemetry(zone) {  // [Role 3] Ghi nhớ lúc nhận số đo gần nhất
   lastSeen[zone] = Date.now();
 }
 
-async function check() {
+async function check() {  // [Role 3] Khu nào quá 3 chu kỳ không có số đo thì cảnh báo
   const node = await Device.findOne({ node_id: NODE_ID }).lean();
   if (!node?.online) return; // offline đã có cảnh báo device_offline
   const points = await Point.find({ zone: { $in: SENSOR_ZONES } });
@@ -37,7 +37,7 @@ async function check() {
   }
 }
 
-export function startMonitor() {
+export function startMonitor() {  // [Role 3] Chạy kiểm tra mỗi 5 giây
   const timer = setInterval(() => check().catch((e) => console.error('[monitor]', e.message)), 5000);
   timer.unref();
 }

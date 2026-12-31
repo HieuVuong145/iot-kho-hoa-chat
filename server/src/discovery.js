@@ -7,7 +7,7 @@ import config from './config.js';
 
 export const DISCOVERY_PORT = 47883;
 
-export function startDiscovery() {
+export function startDiscovery() {  // [Role 3] Trả lời ESP32 khi nó dò địa chỉ broker bằng UDP
   const url = new URL(config.mqttUrl);
   if (!['localhost', '127.0.0.1', '::1', '[::1]'].includes(url.hostname)) {
     console.log('[discovery] Broker không chạy trên máy này: tắt trả lời dò broker');

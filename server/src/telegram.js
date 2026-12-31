@@ -27,11 +27,11 @@ const HELP = [
   '/alerts – 5 sự cố gần nhất',
 ].join('\n');
 
-function allowed(chatId) {
+function allowed(chatId) {  // [Role 3] Chỉ cho phép chat id có trong danh sách
   return config.telegramChatIds.includes(String(chatId));
 }
 
-async function sendToAll(text, opts = {}) {
+async function sendToAll(text, opts = {}) {  // [Role 3] Gửi tin chữ tới mọi chat được phép
   for (const id of config.telegramChatIds) {
     try {
       await bot.sendMessage(id, text, opts);
@@ -41,7 +41,7 @@ async function sendToAll(text, opts = {}) {
   }
 }
 
-async function sendPhotoToAll(file, caption, opts = {}) {
+async function sendPhotoToAll(file, caption, opts = {}) {  // [Role 3] Gửi ảnh tới mọi chat được phép
   for (const id of config.telegramChatIds) {
     try {
       await bot.sendPhoto(id, fs.createReadStream(file), { caption, ...opts }, { contentType: 'image/jpeg' });
@@ -52,7 +52,7 @@ async function sendPhotoToAll(file, caption, opts = {}) {
 }
 
 // Chính sách gửi (SPEC 9.4).
-async function onAlert(a) {
+async function onAlert(a) {  // [Role 3] GỬI CẢNH BÁO: nghiêm trọng gửi ngay, cảnh báo giống nhau cách 60 giây
   const text = alertText(a);
   if (a.severity === 'critical') {
     const buttons = [[{ text: '✔️ Đã biết', callback_data: `ack:${a.alert_id}` }]];
@@ -71,16 +71,16 @@ async function onAlert(a) {
   if (QUIET_INFO.has(a.type)) return sendToAll(text, { disable_notification: true });
 }
 
-function parseMinutes(arg) {
+function parseMinutes(arg) {  // [Role 3] Đổi số phút người dùng gõ thành giây
   if (arg === undefined) return undefined;
   const n = Number(arg);
   return Number.isInteger(n) && n > 0 ? n * 60 : null;
 }
 
 const ZONE_ALIASES = { khua: 'khuA', a: 'khuA', khub: 'khuB', b: 'khuB' };
-const parseZone = (s) => ZONE_ALIASES[String(s || '').toLowerCase()];
+const parseZone = (s) => ZONE_ALIASES[String(s || '').toLowerCase()];  // [Role 3] Hiểu tên khu: khuA, a, khuB, b
 
-async function handleCommand(msg) {
+async function handleCommand(msg) {  // [Role 3] NHẬN LỆNH TỪ TELEGRAM: /status, /fan, /auto, /silence, /check...
   const chatId = msg.chat.id;
   const [rawCmd, ...args] = msg.text.trim().split(/\s+/);
   const cmd = rawCmd.split('@')[0].toLowerCase();
@@ -148,7 +148,7 @@ async function handleCommand(msg) {
   }
 }
 
-async function handleCallback(q) {
+async function handleCallback(q) {  // [Role 3] Xử lý nút bấm dưới tin nhắn: Đã biết, Tắt tiếng còi
   if (!allowed(q.message?.chat.id)) return bot.answerCallbackQuery(q.id);
   const who = q.from.username ? `@${q.from.username}` : q.from.first_name;
   if (q.data.startsWith('ack:')) {
@@ -163,7 +163,7 @@ async function handleCallback(q) {
   return bot.answerCallbackQuery(q.id);
 }
 
-export function startTelegram() {
+export function startTelegram() {  // [Role 3] Khởi động bot, nhận tin bằng long polling
   if (!config.telegramToken) {
     console.log('[telegram] Chưa có TELEGRAM_TOKEN: tắt bot');
     return;

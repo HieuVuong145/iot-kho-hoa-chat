@@ -58,11 +58,11 @@ static int ackNext = 0;
 // ---------------------------------------------------------------------------
 // Tiện ích
 // ---------------------------------------------------------------------------
-static String topicFor(const char* zone, const char* type) {
+static String topicFor(const char* zone, const char* type) {  // [Role 1] Ghép tên topic: hazmat/{khu}/node01/{loại}
   return String("hazmat/") + zone + "/" NODE_ID "/" + type;
 }
 
-static const char* resetReason() {
+static const char* resetReason() {  // [Role 1] Đổi mã lý do khởi động lại thành chữ (mất điện, watchdog...)
   switch (esp_reset_reason()) {
     case ESP_RST_POWERON: return "power_on";
     case ESP_RST_SW: return "software";
@@ -78,7 +78,7 @@ static const char* resetReason() {
 }
 
 // Hồ sơ mặc định từng khu, giống ZONE_DEFAULT_CONFIG trong shared/contract.js (SPEC 6.8a).
-static ZoneConfig defaultConfig(int zone) {
+static ZoneConfig defaultConfig(int zone) {  // [Role 1] Ngưỡng mặc định của từng khu khi flash chưa lưu gì
   if (zone == 0)
     return ZoneConfig{0, DEF_A_GAS_WARN, DEF_A_GAS_ALARM, DEF_GAS_HYST, (float)DEF_A_T_MAX, (float)DEF_A_H_MAX,
                       DEF_INTERVAL_MS, DEF_A_PURGE_S};
@@ -86,20 +86,20 @@ static ZoneConfig defaultConfig(int zone) {
                     DEF_INTERVAL_MS, DEF_B_PURGE_S};
 }
 
-static int zoneIndex(const char* zone) {
+static int zoneIndex(const char* zone) {  // [Role 1] Đổi tên khu thành số: khuA = 0, khuB = 1, không có = -1
   for (int i = 0; i < NUM_ZONES; i++)
     if (strcmp(zone, ZONE_IDS[i]) == 0) return i;
   return -1;
 }
 
-static void publishJson(const String& topic, JsonDocument& doc, bool retained, uint8_t qos) {
+static void publishJson(const String& topic, JsonDocument& doc, bool retained, uint8_t qos) {  // [Role 1] Đổi JSON thành chuỗi rồi đưa vào hàng đợi gửi MQTT
   String out;
   serializeJson(doc, out);
   netPublish(topic.c_str(), out.c_str(), retained, qos);
 }
 
 // alert/gate: QoS 1, đệm khi mất mạng rồi gửi bù với queued:true.
-static void sendReliable(const String& topic, JsonDocument& doc) {
+static void sendReliable(const String& topic, JsonDocument& doc) {  // [Role 1] Gửi bản tin quan trọng (QoS 1); mất mạng thì lưu tạm tối đa 20 bản
   if (netConnected()) {
     doc["queued"] = false;
     String out;
@@ -115,7 +115,7 @@ static void sendReliable(const String& topic, JsonDocument& doc) {
   serializeJson(doc, p.payload);
 }
 
-static void flushOutbox() {
+static void flushOutbox() {  // [Role 1] Có mạng lại: gửi bù các bản tin đã lưu tạm
   if (outboxCount) Serial.printf("[node] Gửi bù %d bản tin đã đệm\n", outboxCount);
   while (outboxCount) {
     Pending& p = outboxBuf[outboxHead];
@@ -133,7 +133,7 @@ static void flushOutbox() {
 // ---------------------------------------------------------------------------
 // Bản tin gửi đi
 // ---------------------------------------------------------------------------
-static void sendAlert(const char* zone, const Alert& a, const char* reason = nullptr) {
+static void sendAlert(const char* zone, const Alert& a, const char* reason = nullptr) {  // [Role 1] Gửi một cảnh báo của khu lên server
   JsonDocument doc;
   char id[40];
   snprintf(id, sizeof(id), NODE_ID "-%lu-%lu", (unsigned long)bootCount, (unsigned long)++alertN);
@@ -154,7 +154,7 @@ static void sendAlert(const char* zone, const Alert& a, const char* reason = nul
   sendReliable(topicFor(zone, "alert"), doc);
 }
 
-static void buildState(int which, JsonObject d, uint32_t now) {
+static void buildState(int which, JsonObject d, uint32_t now) {  // [Role 1] Gom trạng thái hiện tại (quạt, mức gas, còi, cổng) vào JSON
   if (which < NUM_ZONES) {
     ZoneLogic& z = *zones[which];
     const FanDecision f = z.fan(now);
@@ -195,7 +195,7 @@ static void buildState(int which, JsonObject d, uint32_t now) {
 }
 
 // Publish state khi đổi (bỏ qua override_s, silenced_s) hoặc khi force (SPEC 6.9).
-static void publishStates(bool force) {
+static void publishStates(bool force) {  // [Role 1] Gửi trạng thái lên server khi có thay đổi hoặc khi bị yêu cầu
   if (!netConnected()) return;
   const uint32_t now = millis();
   for (int i = 0; i < 4; i++) {
@@ -214,7 +214,7 @@ static void publishStates(bool force) {
   }
 }
 
-static void publishInfo() {
+static void publishInfo() {  // [Role 1] Gửi thông tin thiết bị: phiên bản, IP, lý do khởi động lại
   JsonDocument d;
   d["fw"] = FW_VERSION;
   d["ip"] = WiFi.localIP().toString();
@@ -225,7 +225,7 @@ static void publishInfo() {
   publishJson("hazmat/sys/" NODE_ID "/info", d, true, 1);
 }
 
-static void sendTelemetry(int i) {
+static void sendTelemetry(int i) {  // [Role 1] HÀM GỬI SỐ ĐO LÊN SERVER: nhiệt độ, độ ẩm, gas của một khu, qua MQTT
   ZoneLogic& z = *zones[i];
   JsonDocument d;
   d["node"] = NODE_ID;
@@ -248,7 +248,7 @@ static void sendTelemetry(int i) {
                 z.fan(millis()).on);
 }
 
-static void handleGateEvent(const GateEvent& e, uint32_t now) {
+static void handleGateEvent(const GateEvent& e, uint32_t now) {  // [Role 4] Xử lý sự kiện cổng: ra lệnh chụp, hoặc gửi kết quả cho vào / từ chối
   if (e.kind == GateEvent::Capture) {
     JsonDocument d;
     d["event_id"] = e.eventId;
@@ -274,14 +274,14 @@ static void handleGateEvent(const GateEvent& e, uint32_t now) {
   }
 }
 
-static void nextEventId(char* out) {
+static void nextEventId(char* out) {  // [Role 4] Tạo mã riêng cho mỗi lượt vào cổng
   snprintf(out, EVENT_ID_LEN, "g-%lu-%lu", (unsigned long)bootCount, (unsigned long)++gateN);
 }
 
 // ---------------------------------------------------------------------------
 // Bản tin nhận
 // ---------------------------------------------------------------------------
-static Duration readDuration(JsonDocument& doc) {
+static Duration readDuration(JsonDocument& doc) {  // [Role 1] Đọc thời lượng (giây) trong lệnh, ví dụ bật quạt 600 giây
   Duration d;
   JsonVariant v = doc["duration_s"];
   if (v.isNull()) return d;
@@ -291,7 +291,7 @@ static Duration readDuration(JsonDocument& doc) {
   return d;
 }
 
-static void onCommand(const char* zone, const char* text) {
+static void onCommand(const char* zone, const char* text) {  // [Role 1] HÀM NHẬN LỆNH TỪ SERVER: đọc lệnh, thực hiện, gửi ack
   JsonDocument doc;
   if (deserializeJson(doc, text)) {
     Serial.printf("[node] Bỏ qua lệnh JSON hỏng (%s)\n", zone);
@@ -374,7 +374,7 @@ static void onCommand(const char* zone, const char* text) {
 }
 
 // Kiểm tra trường config theo đúng thứ tự shared/contract.js.
-static const char* parseConfig(JsonDocument& doc, ZoneConfig& c) {
+static const char* parseConfig(JsonDocument& doc, ZoneConfig& c) {  // [Role 1] Đọc và kiểm tra các trường của cấu hình ngưỡng mới
   static const char* KEYS[] = {"cfg_ver", "gas_warn", "gas_alarm", "gas_hyst", "t_max", "h_max", "interval_ms", "purge_s"};
   for (const char* k : KEYS)
     if (!doc[k].is<float>()) {
@@ -401,7 +401,7 @@ static const char* parseConfig(JsonDocument& doc, ZoneConfig& c) {
   return validateConfig(c);
 }
 
-static void onConfig(const char* zone, const char* text) {
+static void onConfig(const char* zone, const char* text) {  // [Role 1] Nhận ngưỡng mới từ server: kiểm tra, áp dụng, lưu vào flash
   const int zi = zoneIndex(zone);
   if (zi < 0) return;
   JsonDocument doc;
@@ -427,7 +427,7 @@ static void onConfig(const char* zone, const char* text) {
   sendAlert(zone, a, reason);
 }
 
-static void onVision(const char* text) {
+static void onVision(const char* text) {  // [Role 4] Nhận kết quả xử lý ảnh, chuyển cho logic cổng
   JsonDocument doc;
   if (deserializeJson(doc, text)) return;
   const char* eventId = doc["event_id"];
@@ -436,7 +436,7 @@ static void onVision(const char* text) {
   handleGateEvent(gate.onVision(eventId, doc["ppe"] | false, error, now), now);
 }
 
-static void handleMessage(const NetMessage& m) {
+static void handleMessage(const NetMessage& m) {  // [Role 1] Nhìn topic để chuyển bản tin tới đúng hàm: lệnh, cấu hình hay camera
   // hazmat/{zone}/{node}/{type}
   char buf[NET_TOPIC_LEN];
   strlcpy(buf, m.topic, sizeof(buf));
@@ -462,7 +462,7 @@ static void handleMessage(const NetMessage& m) {
 // ---------------------------------------------------------------------------
 // setup / loop
 // ---------------------------------------------------------------------------
-void setup() {
+void setup() {  // [Role 1] Chạy một lần lúc bật nguồn: chân, cấu hình đã lưu, watchdog, mạng
   hwInit();  // đầu tiên: đưa relay, còi về trạng thái tắt
   Serial.begin(115200);
   delay(100);
@@ -490,7 +490,7 @@ void setup() {
   netBegin();
 }
 
-void loop() {
+void loop() {  // [Role 1] Vòng lặp chính: đọc cảm biến, quyết định, ghi chân, gửi và nhận bản tin
   esp_task_wdt_reset();
   const uint32_t now = millis();
   static Alerts alerts;

@@ -4,7 +4,7 @@
 
 namespace hz {
 
-bool pickDuration(const Duration& d, const Limit& l, int32_t& out) {
+bool pickDuration(const Duration& d, const Limit& l, int32_t& out) {  // [Role 1] Lấy thời lượng lệnh: thiếu thì dùng mặc định, ngoài giới hạn thì báo sai
   if (!d.present) {
     out = l.def;
     return true;
@@ -14,7 +14,7 @@ bool pickDuration(const Duration& d, const Limit& l, int32_t& out) {
   return true;
 }
 
-const char* validateConfig(const ZoneConfig& c) {
+const char* validateConfig(const ZoneConfig& c) {  // [Role 1] Kiểm tra cấu hình ngưỡng có hợp lý không
   if (c.cfg_ver <= 0) return "bad_cfg_ver";
   if (!(c.gas_hyst > 0 && c.gas_hyst < c.gas_warn)) return "bad_gas_hyst";
   if (!(c.gas_warn < c.gas_alarm)) return "warn_not_below_alarm";
@@ -26,7 +26,7 @@ const char* validateConfig(const ZoneConfig& c) {
   return nullptr;
 }
 
-const char* levelName(Level l) {
+const char* levelName(Level l) {  // [Role 1] Đổi mức gas thành chữ để gửi đi
   switch (l) {
     case Level::Warmup: return "warmup";
     case Level::Normal: return "normal";
@@ -37,7 +37,7 @@ const char* levelName(Level l) {
   return "?";
 }
 
-const char* mq2Name(Mq2 m) {
+const char* mq2Name(Mq2 m) {  // [Role 1] Đổi trạng thái MQ-2 thành chữ
   switch (m) {
     case Mq2::Ok: return "ok";
     case Mq2::Warmup: return "warmup";
@@ -46,7 +46,7 @@ const char* mq2Name(Mq2 m) {
   return "?";
 }
 
-const char* fanReasonName(FanReason r) {
+const char* fanReasonName(FanReason r) {  // [Role 1] Đổi lý do quạt chạy thành chữ
   switch (r) {
     case FanReason::Alarm: return "alarm";
     case FanReason::Purge: return "purge";
@@ -60,7 +60,7 @@ const char* fanReasonName(FanReason r) {
 // ---------------------------------------------------------------------------
 // ZoneLogic
 // ---------------------------------------------------------------------------
-static Alert makeAlert(const char* type, const char* severity) {
+static Alert makeAlert(const char* type, const char* severity) {  // [Role 1] Tạo một cảnh báo với loại và mức độ
   Alert a;
   a.type = type;
   a.severity = severity;
@@ -70,7 +70,7 @@ static Alert makeAlert(const char* type, const char* severity) {
 ZoneLogic::ZoneLogic(const ZoneConfig& cfg, uint32_t warmupMs, uint32_t now)
     : cfg_(cfg), warmupMs_(warmupMs), warmupUntil_(now + warmupMs) {}
 
-void ZoneLogic::onGasSample(int raw, uint32_t now, Alerts& out) {
+void ZoneLogic::onGasSample(int raw, uint32_t now, Alerts& out) {  // [Role 1] LOGIC GAS: trung bình 5 mẫu, xét lỗi dây, cảnh báo, báo động
   window_[windowIdx_] = raw;
   windowIdx_ = (windowIdx_ + 1) % MA_SAMPLES;
   if (windowCount_ < MA_SAMPLES) windowCount_++;
@@ -149,7 +149,7 @@ void ZoneLogic::onGasSample(int raw, uint32_t now, Alerts& out) {
   }
 }
 
-void ZoneLogic::setLevel(Level next, uint32_t now, Alerts& out, bool gasAlert) {
+void ZoneLogic::setLevel(Level next, uint32_t now, Alerts& out, bool gasAlert) {  // [Role 1] Đổi mức gas, tạo cảnh báo, bắt đầu thông gió khi hết báo động
   const Level prev = level_;
   if (prev == next) return;
   level_ = next;
@@ -184,7 +184,7 @@ void ZoneLogic::setLevel(Level next, uint32_t now, Alerts& out, bool gasAlert) {
   out.add(a);
 }
 
-void ZoneLogic::onDht(float t, float h, uint32_t now, Alerts& out) {
+void ZoneLogic::onDht(float t, float h, uint32_t now, Alerts& out) {  // [Role 1] LOGIC NHIỆT ĐỘ, ĐỘ ẨM: so với ngưỡng, ghi nhớ đang cao hay không
   (void)now;
   if (isnan(t) || isnan(h)) {
     dhtFails_++;
@@ -240,24 +240,24 @@ void ZoneLogic::onDht(float t, float h, uint32_t now, Alerts& out) {
   }
 }
 
-void ZoneLogic::tick(uint32_t now) {
+void ZoneLogic::tick(uint32_t now) {  // [Role 1] Hết giờ thì bỏ lệnh tay và dừng thông gió
   if (overrideActive_ && reached(now, overrideUntil_)) overrideActive_ = false;
   if (purgeActive_ && reached(now, purgeUntil_)) purgeActive_ = false;
 }
 
-bool ZoneLogic::manual(uint32_t now) const { return overrideActive_ && !reached(now, overrideUntil_); }
+bool ZoneLogic::manual(uint32_t now) const { return overrideActive_ && !reached(now, overrideUntil_); }  // [Role 1] Lệnh bật/tắt quạt bằng tay còn hiệu lực không
 
-int32_t ZoneLogic::overrideSeconds(uint32_t now) const {
+int32_t ZoneLogic::overrideSeconds(uint32_t now) const {  // [Role 1] Lệnh tay còn bao nhiêu giây
   if (!manual(now)) return 0;
   return (int32_t)((overrideUntil_ - now + 999) / 1000);
 }
 
-bool ZoneLogic::entrySafe(uint32_t now) const {
+bool ZoneLogic::entrySafe(uint32_t now) const {  // [Role 1] Khu này có an toàn để cho người vào không
   if (level_ == Level::Alarm || level_ == Level::Fault || level_ == Level::Warmup) return false;
   return !(purgeActive_ && !reached(now, purgeUntil_));
 }
 
-FanDecision ZoneLogic::fan(uint32_t now) const {
+FanDecision ZoneLogic::fan(uint32_t now) const {  // [Role 1] QUYẾT ĐỊNH QUẠT: báo động > thông gió > lệnh tay > lỗi cảm biến > tự động
   if (level_ == Level::Alarm) return {true, FanReason::Alarm};
   if (purgeActive_ && !reached(now, purgeUntil_)) return {true, FanReason::Purge};
   if (manual(now)) return {overrideOn_, FanReason::Manual};
@@ -266,7 +266,7 @@ FanDecision ZoneLogic::fan(uint32_t now) const {
   return {false, FanReason::Auto};
 }
 
-Result ZoneLogic::commandFan(bool on, const Duration& d, uint32_t now) {
+Result ZoneLogic::commandFan(bool on, const Duration& d, uint32_t now) {  // [Role 1] Nhận lệnh bật/tắt quạt; từ chối tắt khi báo động hoặc thông gió
   int32_t seconds;
   if (!pickDuration(d, FAN_LIMIT, seconds)) return failResult("bad_value");
   if (!on) {
@@ -279,13 +279,13 @@ Result ZoneLogic::commandFan(bool on, const Duration& d, uint32_t now) {
   return okResult();
 }
 
-Result ZoneLogic::commandMode(bool autoMode) {
+Result ZoneLogic::commandMode(bool autoMode) {  // [Role 1] Đưa quạt về chế độ tự động
   if (!autoMode) return failResult("bad_value");
   overrideActive_ = false;
   return okResult();
 }
 
-ConfigResult ZoneLogic::applyConfig(const ZoneConfig& c) {
+ConfigResult ZoneLogic::applyConfig(const ZoneConfig& c) {  // [Role 1] Áp dụng ngưỡng mới nếu hợp lệ và khác phiên bản
   const char* reason = validateConfig(c);
   if (reason) return {false, false, reason};
   if (c.cfg_ver == cfg_.cfg_ver) return {true, false, nullptr};
@@ -296,7 +296,7 @@ ConfigResult ZoneLogic::applyConfig(const ZoneConfig& c) {
 // ---------------------------------------------------------------------------
 // BuzzerArbiter
 // ---------------------------------------------------------------------------
-const char* buzzerReasonName(BuzzerReason r) {
+const char* buzzerReasonName(BuzzerReason r) {  // [Role 1] Đổi lý do còi kêu thành chữ
   switch (r) {
     case BuzzerReason::Alarm: return "alarm";
     case BuzzerReason::Gate: return "gate";
@@ -305,7 +305,7 @@ const char* buzzerReasonName(BuzzerReason r) {
   }
 }
 
-void BuzzerArbiter::updateAlarms(const bool* alarm, int count) {
+void BuzzerArbiter::updateAlarms(const bool* alarm, int count) {  // [Role 1] Cập nhật khu nào đang báo động; khu mới báo động thì còi kêu lại
   if (count > MAX_ZONES) count = MAX_ZONES;
   bool any = false;
   for (int i = 0; i < count; i++) {
@@ -317,13 +317,13 @@ void BuzzerArbiter::updateAlarms(const bool* alarm, int count) {
   if (!any) silenced_ = false;
 }
 
-bool BuzzerArbiter::alarmAny() const {
+bool BuzzerArbiter::alarmAny() const {  // [Role 1] Có khu nào đang báo động không
   for (int i = 0; i < count_; i++)
     if (alarm_[i]) return true;
   return false;
 }
 
-Result BuzzerArbiter::commandSilence(const Duration& d, uint32_t now) {
+Result BuzzerArbiter::commandSilence(const Duration& d, uint32_t now) {  // [Role 1] Tắt tiếng còi một thời gian, quạt vẫn chạy
   if (!alarmAny()) return failResult("no_alarm");
   int32_t seconds;
   if (!pickDuration(d, SILENCE_LIMIT, seconds)) return failResult("bad_value");
@@ -332,7 +332,7 @@ Result BuzzerArbiter::commandSilence(const Duration& d, uint32_t now) {
   return okResult();
 }
 
-Result BuzzerArbiter::commandTest(const Duration& d, uint32_t now) {
+Result BuzzerArbiter::commandTest(const Duration& d, uint32_t now) {  // [Role 1] Kêu thử còi
   int32_t seconds;
   if (!pickDuration(d, BUZZER_TEST_LIMIT, seconds)) return failResult("bad_value");
   testActive_ = true;
@@ -341,12 +341,12 @@ Result BuzzerArbiter::commandTest(const Duration& d, uint32_t now) {
   return okResult();
 }
 
-void BuzzerArbiter::gateDenied(uint32_t now) {
+void BuzzerArbiter::gateDenied(uint32_t now) {  // [Role 4] Còi kêu 3 tiếng khi cổng từ chối
   gateActive_ = true;
   gateStart_ = now;
 }
 
-BuzzerReason BuzzerArbiter::reason(uint32_t now) const {
+BuzzerReason BuzzerArbiter::reason(uint32_t now) const {  // [Role 1] Chọn lý do kêu: báo động > cổng từ chối > kêu thử
   const bool silencedNow = silenced_ && !reached(now, silencedUntil_);
   if (alarmAny() && !silencedNow) return BuzzerReason::Alarm;
   if (gateActive_ && now - gateStart_ < GATE_BEEP_MS) return BuzzerReason::Gate;
@@ -354,7 +354,7 @@ BuzzerReason BuzzerArbiter::reason(uint32_t now) const {
   return BuzzerReason::None;
 }
 
-bool BuzzerArbiter::pin(uint32_t now) const {
+bool BuzzerArbiter::pin(uint32_t now) const {  // [Role 1] Còi đang kêu hay im tại thời điểm này, tạo nhịp kêu
   switch (reason(now)) {
     case BuzzerReason::Alarm: return now % 1000 < 500;
     case BuzzerReason::Gate: {
@@ -366,7 +366,7 @@ bool BuzzerArbiter::pin(uint32_t now) const {
   }
 }
 
-int32_t BuzzerArbiter::silencedSeconds(uint32_t now) const {
+int32_t BuzzerArbiter::silencedSeconds(uint32_t now) const {  // [Role 1] Còn tắt tiếng bao nhiêu giây
   if (!alarmAny() || !silenced_ || reached(now, silencedUntil_)) return 0;
   return (int32_t)((silencedUntil_ - now + 999) / 1000);
 }
@@ -374,7 +374,7 @@ int32_t BuzzerArbiter::silencedSeconds(uint32_t now) const {
 // ---------------------------------------------------------------------------
 // GateLogic
 // ---------------------------------------------------------------------------
-const char* gateStateName(GateState s) {
+const char* gateStateName(GateState s) {  // [Role 4] Đổi trạng thái cổng thành chữ
   switch (s) {
     case GateState::Idle: return "idle";
     case GateState::Checking: return "checking";
@@ -384,7 +384,7 @@ const char* gateStateName(GateState s) {
   return "?";
 }
 
-const char* gateLedName(GateLed l) {
+const char* gateLedName(GateLed l) {  // [Role 4] Đổi màu đèn cổng thành chữ
   switch (l) {
     case GateLed::Off: return "off";
     case GateLed::Green: return "green";
@@ -394,12 +394,12 @@ const char* gateLedName(GateLed l) {
   return "?";
 }
 
-static void copyId(char* dst, const char* src) {
+static void copyId(char* dst, const char* src) {  // [Role 4] Chép mã lượt vào cổng
   strncpy(dst, src ? src : "", EVENT_ID_LEN - 1);
   dst[EVENT_ID_LEN - 1] = '\0';
 }
 
-GateRequestResult GateLogic::request(const char* source, const char* eventId, uint32_t now) {
+GateRequestResult GateLogic::request(const char* source, const char* eventId, uint32_t now) {  // [Role 4] CÓ NGƯỜI XIN VÀO: kiểm tra kho và camera trước, rồi mới cho chụp
   GateRequestResult r{false, "gate_busy", GateEvent()};
   if (state_ != GateState::Idle) return r;
   copyId(eventId_, eventId);
@@ -425,7 +425,7 @@ GateRequestResult GateLogic::request(const char* source, const char* eventId, ui
   return r;
 }
 
-GateEvent GateLogic::onVision(const char* eventId, bool ppe, const char* error, uint32_t now) {
+GateEvent GateLogic::onVision(const char* eventId, bool ppe, const char* error, uint32_t now) {  // [Role 4] NHẬN KẾT QUẢ ẢNH: đúng mã, có phản quang, kho còn an toàn thì cho vào
   if (state_ != GateState::Checking || !eventId || strcmp(eventId, eventId_) != 0) return GateEvent();
   if (error) return finish("denied", "cam_error", now);
   if (!ppe) return finish("denied", "no_ppe", now);
@@ -434,7 +434,7 @@ GateEvent GateLogic::onVision(const char* eventId, bool ppe, const char* error, 
   return finish("granted", "ppe_ok", now);
 }
 
-GateEvent GateLogic::tick(uint32_t now) {
+GateEvent GateLogic::tick(uint32_t now) {  // [Role 4] Quá 5 giây không có kết quả thì từ chối; hết giờ thì về trạng thái chờ
   if (state_ == GateState::Checking && now - startedAt_ >= GATE_TIMEOUT_MS) {
     return finish("denied", "timeout", now);
   }
@@ -447,7 +447,7 @@ GateEvent GateLogic::tick(uint32_t now) {
   return GateEvent();
 }
 
-Result GateLogic::commandLed(const char* value, const Duration& d, uint32_t now) {
+Result GateLogic::commandLed(const char* value, const Duration& d, uint32_t now) {  // [Role 4] Bật thử đèn cổng theo lệnh
   if (state_ != GateState::Idle) return failResult("gate_busy");
   GateLed color;
   if (value && strcmp(value, "green") == 0) color = GateLed::Green;
@@ -462,7 +462,7 @@ Result GateLogic::commandLed(const char* value, const Duration& d, uint32_t now)
   return okResult();
 }
 
-GateLed GateLogic::led(uint32_t now) const {
+GateLed GateLogic::led(uint32_t now) const {  // [Role 4] Chọn màu đèn: đang kiểm tra nhấp nháy đỏ, đạt xanh, từ chối đỏ
   switch (state_) {
     case GateState::Checking: return GateLed::RedBlink;
     case GateState::Granted: return GateLed::Green;
@@ -474,18 +474,18 @@ GateLed GateLogic::led(uint32_t now) const {
   return GateLed::Off;
 }
 
-bool GateLogic::redPin(uint32_t now) const {
+bool GateLogic::redPin(uint32_t now) const {  // [Role 4] Đèn đỏ có sáng lúc này không, gồm cả nhấp nháy
   const GateLed l = led(now);
   return l == GateLed::Red || (l == GateLed::RedBlink && now % 500 < 250);
 }
 
-bool GateLogic::greenPin(uint32_t now) const { return led(now) == GateLed::Green; }
+bool GateLogic::greenPin(uint32_t now) const { return led(now) == GateLed::Green; }  // [Role 4] Đèn xanh có sáng lúc này không
 
-bool GateLogic::doorOpen(uint32_t now) const {
+bool GateLogic::doorOpen(uint32_t now) const {  // [Role 4] Cửa có đang mở khóa không
   return state_ == GateState::Granted || (doorTest_ && !reached(now, doorTestUntil_));
 }
 
-Result GateLogic::commandDoor(const char* value, const Duration& d, uint32_t now) {
+Result GateLogic::commandDoor(const char* value, const Duration& d, uint32_t now) {  // [Role 4] Mở khóa thử theo lệnh; kho không an toàn thì từ chối
   if (value && strcmp(value, "close") == 0) {
     doorTest_ = false;
     return okResult();
@@ -500,7 +500,7 @@ Result GateLogic::commandDoor(const char* value, const Duration& d, uint32_t now
   return okResult();
 }
 
-GateEvent GateLogic::finish(const char* result, const char* reason, uint32_t now) {
+GateEvent GateLogic::finish(const char* result, const char* reason, uint32_t now) {  // [Role 4] Chốt kết quả một lượt vào cổng và tạo sự kiện để gửi đi
   state_ = strcmp(result, "granted") == 0 ? GateState::Granted : GateState::Denied;
   until_ = now + GATE_RESULT_MS;
   GateEvent e;
@@ -517,7 +517,7 @@ GateEvent GateLogic::finish(const char* result, const char* reason, uint32_t now
 // ---------------------------------------------------------------------------
 // MotionTrigger
 // ---------------------------------------------------------------------------
-const char* pirStatusName(PirStatus s) {
+const char* pirStatusName(PirStatus s) {  // [Role 4] Đổi trạng thái PIR thành chữ
   switch (s) {
     case PirStatus::Off: return "off";
     case PirStatus::Warmup: return "warmup";
@@ -529,7 +529,7 @@ const char* pirStatusName(PirStatus s) {
 MotionTrigger::MotionTrigger(bool enabled, uint32_t warmupMs, uint32_t now)
     : enabled_(enabled), warmupUntil_(now + warmupMs) {}
 
-bool MotionTrigger::update(bool raw, bool gateIdle, uint32_t now) {
+bool MotionTrigger::update(bool raw, bool gateIdle, uint32_t now) {  // [Role 4] Lọc tín hiệu PIR: chờ làm nóng, giữ đủ 300 ms, có thời gian nghỉ
   if (raw != raw_) {
     raw_ = raw;
     rawSince_ = now;
@@ -558,14 +558,14 @@ bool MotionTrigger::update(bool raw, bool gateIdle, uint32_t now) {
   return true;
 }
 
-Result MotionTrigger::command(const char* value) {
+Result MotionTrigger::command(const char* value) {  // [Role 4] Bật/tắt tự kiểm tra bằng PIR
   if (value && strcmp(value, "on") == 0) enabled_ = true;
   else if (value && strcmp(value, "off") == 0) enabled_ = false;
   else return failResult("bad_value");
   return okResult();
 }
 
-PirStatus MotionTrigger::status(uint32_t now) const {
+PirStatus MotionTrigger::status(uint32_t now) const {  // [Role 4] PIR đang bật, tắt hay đang làm nóng
   if (!enabled_) return PirStatus::Off;
   if (!reached(now, warmupUntil_)) return PirStatus::Warmup;
   return PirStatus::On;

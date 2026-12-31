@@ -8,7 +8,7 @@ import bus from '../bus.js';
 const pending = new Map(); // cmd_id → { resolve, timer }
 let publish = () => { throw new Error('MQTT chưa sẵn sàng'); };
 
-export function setPublisher(fn) {
+export function setPublisher(fn) {  // [Role 3] Nhận hàm gửi MQTT từ mqtt.js
   publish = fn;
 }
 
@@ -16,7 +16,7 @@ export function setPublisher(fn) {
  * Gửi lệnh; trả về bản ghi command khi có ack hoặc hết thời gian.
  * status: ok | rejected | timeout. Node offline → rejected với reason device_offline.
  */
-export async function sendCommand({ zone, action, value, duration_s, source = 'dashboard' }) {
+export async function sendCommand({ zone, action, value, duration_s, source = 'dashboard' }) {  // [Role 3] GỬI LỆNH XUỐNG ESP32: tạo cmd_id, gửi MQTT, chờ ack (web và Telegram dùng chung)
   if (!CMD_ZONES.includes(zone)) throw Object.assign(new Error('zone không hợp lệ'), { status: 400 });
   if (typeof action !== 'string' || !action) throw Object.assign(new Error('thiếu action'), { status: 400 });
   if (duration_s !== undefined && duration_s !== null && !Number.isInteger(duration_s)) {
@@ -59,7 +59,7 @@ export async function sendCommand({ zone, action, value, duration_s, source = 'd
 }
 
 /** Xử lý ack từ node. Ack đến muộn (sau timeout) vẫn cập nhật trạng thái thật. */
-export async function handleAck(zone, ack) {
+export async function handleAck(zone, ack) {  // [Role 3] NHẬN ACK TỪ ESP32: khớp cmd_id rồi trả kết quả
   if (!ack?.cmd_id) return;
   const update = {
     status: ack.ok ? 'ok' : 'rejected',

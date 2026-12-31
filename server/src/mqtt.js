@@ -13,14 +13,14 @@ let client = null;
 export const mqttState = { connected: false };
 
 const DEVICE_NAMES = { [NODE_ID]: 'node01', [CAM_ID]: 'Camera cổng' };
-const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+const num = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);  // [Role 3] Chỉ nhận số hợp lệ, còn lại là null
 
-export function publish(topic, payload, opts = {}) {
+export function publish(topic, payload, opts = {}) {  // [Role 3] Gửi một bản tin MQTT xuống thiết bị
   if (!client?.connected) throw Object.assign(new Error('Server chưa kết nối MQTT'), { status: 503 });
   client.publish(topic, payload, opts);
 }
 
-export function startMqtt() {
+export function startMqtt() {  // [Role 3] Kết nối broker và đăng ký nhận mọi topic hazmat/#
   client = mqtt.connect(config.mqttUrl, {
     clientId: 'server',
     username: config.mqttUser,
@@ -63,7 +63,7 @@ export function startMqtt() {
   return client;
 }
 
-async function route(topic, text) {
+async function route(topic, text) {  // [Role 3] PHÂN LOẠI BẢN TIN theo topic rồi gọi đúng hàm
   const p = parseTopic(topic);
   if (!p) return;
   const { zone, node, type } = p;
@@ -97,7 +97,7 @@ async function route(topic, text) {
   }
 }
 
-async function onStatus(node, text) {
+async function onStatus(node, text) {  // [Role 3] Thiết bị online/offline: lưu và tạo cảnh báo khi đổi
   if (text !== 'online' && text !== 'offline') return;
   const online = text === 'online';
   const before = await Device.findOneAndUpdate(
@@ -119,12 +119,12 @@ async function onStatus(node, text) {
   });
 }
 
-async function onInfo(msg) {
+async function onInfo(msg) {  // [Role 3] Lưu thông tin thiết bị: phiên bản, IP
   await Device.updateOne({ node_id: NODE_ID }, { info: msg, last_seen: new Date() });
   bus.emit('device_info', { node_id: NODE_ID, info: msg });
 }
 
-async function onTelemetry(zone, msg) {
+async function onTelemetry(zone, msg) {  // [Role 3] HÀM NHẬN SỐ ĐO TỪ ESP32: lưu MongoDB rồi đẩy xuống web
   const row = {
     zone,
     node_id: NODE_ID,
@@ -148,7 +148,7 @@ async function onTelemetry(zone, msg) {
   if (point?.stale) bus.emit('point', { ...point, stale: false, last: row, last_at: row.ts });
 }
 
-async function onState(zone, msg) {
+async function onState(zone, msg) {  // [Role 3] Lưu trạng thái thiết bị báo lên (quạt, còi, cổng)
   if (zone === 'sys') {
     await Device.updateOne({ node_id: NODE_ID }, { sys_state: msg });
   } else {
@@ -157,7 +157,7 @@ async function onState(zone, msg) {
   bus.emit('state', { zone, state: msg });
 }
 
-async function onVision(msg) {
+async function onVision(msg) {  // [Role 4] Lưu kết quả xử lý ảnh, gắn ảnh vào lượt vào cổng
   if (!msg.event_id) return;
   const doc = await VisionEvent.create({
     event_id: msg.event_id,
@@ -175,7 +175,7 @@ async function onVision(msg) {
   bus.emit('vision', doc.toObject());
 }
 
-async function onGate(msg) {
+async function onGate(msg) {  // [Role 4] Lưu kết quả cổng; bị từ chối thì tạo cảnh báo
   if (!msg.event_id || !['granted', 'denied'].includes(msg.result)) return;
   const vision = await VisionEvent.findOne({ event_id: msg.event_id }).sort({ ts: -1 }).lean();
   const res = await GateEvent.findOneAndUpdate(

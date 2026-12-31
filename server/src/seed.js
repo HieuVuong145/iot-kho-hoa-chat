@@ -2,7 +2,7 @@
 import { ZONE_DEFAULT_CONFIG, ZONE_NAMES, NODE_ID, CAM_ID } from '../../shared/contract.js';
 import { Point, Device } from './models/index.js';
 
-export async function seed() {
+export async function seed() {  // [Role 3] Tạo dữ liệu ban đầu cho hai khu và cổng nếu chưa có
   const points = [
     { zone: 'khuA', sensors: ['dht11', 'mq2'], config: { cfg_ver: 1, ...ZONE_DEFAULT_CONFIG.khuA } },
     { zone: 'khuB', sensors: ['dht11', 'mq2'], config: { cfg_ver: 1, ...ZONE_DEFAULT_CONFIG.khuB } },

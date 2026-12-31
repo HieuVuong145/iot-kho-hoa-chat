@@ -23,7 +23,7 @@ void setupLedFlash(int pin);
 
 static uint32_t wifiLostAt = 0;
 
-void setup() {
+void setup() {  // [Role 4] Khởi động camera, vào Wi-Fi, mở máy chủ HTTP
   Serial.begin(115200);
   Serial.println();
   Serial.println("[cam01] Khởi động");
@@ -106,7 +106,7 @@ void setup() {
                 WiFi.localIP().toString().c_str(), WiFi.localIP().toString().c_str());
 }
 
-static void answerDiscovery() {
+static void answerDiscovery() {  // [Role 4] Trả lời khi chương trình Python dò tìm camera bằng UDP
   if (!discovery.parsePacket()) return;
   char buf[16];
   const int n = discovery.read(buf, sizeof(buf) - 1);
@@ -117,7 +117,7 @@ static void answerDiscovery() {
   discovery.endPacket();
 }
 
-void loop() {
+void loop() {  // [Role 4] Trả lời dò tìm và canh Wi-Fi; mất quá 30 giây thì khởi động lại
   // Máy chủ web chạy ở task riêng; ở đây trả lời dò tìm và canh Wi-Fi (mỗi 1 s).
   answerDiscovery();
   static uint32_t lastCheck = 0;

@@ -1,7 +1,7 @@
 // Câu chữ tiếng Việt cho cảnh báo và trạng thái (Telegram; dashboard có bản riêng).
 import { REASON_VI, ZONE_NAMES } from '../../../shared/contract.js';
 
-const zn = (z) => ZONE_NAMES[z] || z;
+const zn = (z) => ZONE_NAMES[z] || z;  // [Role 3] Tên khu tiếng Việt
 const SENSOR_VI = { mq2: 'MQ-2 (gas)', dht: 'DHT11 (nhiệt độ, độ ẩm)' };
 const GATE_REASON_VI = { no_ppe: 'không thấy dải phản quang', timeout: 'camera không trả kết quả kịp', cam_error: 'lỗi camera', zone_unsafe: 'kho chưa an toàn' };
 const SOURCE_VI = { button: 'nút bấm', pir: 'cảm biến chuyển động', dashboard: 'dashboard', telegram: 'Telegram' };
@@ -9,7 +9,7 @@ const PIR_VI = { on: 'bật', off: 'tắt', warmup: 'đang khởi động' };
 const LEVEL_VI = { normal: 'bình thường', warn: 'cảnh báo', alarm: 'BÁO ĐỘNG', warmup: 'đang làm nóng', fault: 'lỗi cảm biến' };
 const FAN_REASON_VI = { alarm: 'báo động', purge: 'thông gió sau báo động', manual: 'bật tay', fault: 'an toàn khi lỗi cảm biến', auto: 'tự động' };
 
-export function alertText(a) {
+export function alertText(a) {  // [Role 3] Soạn câu cảnh báo tiếng Việt
   switch (a.type) {
     case 'gas_alarm':
       return `🔴 ${zn(a.zone)}: gas ${a.value} vượt ngưỡng báo động ${a.threshold}. Quạt và còi đã bật.`;
@@ -52,12 +52,12 @@ export function alertText(a) {
   }
 }
 
-export function reasonText(reason) {
+export function reasonText(reason) {  // [Role 3] Đổi mã lý do từ chối thành câu tiếng Việt
   return REASON_VI[reason] || reason;
 }
 
 /** Tóm tắt cho lệnh /status. */
-export function statusText(points, devices) {
+export function statusText(points, devices) {  // [Role 3] Soạn câu trả lời cho /status
   const dev = Object.fromEntries(devices.map((d) => [d.node_id, d]));
   const lines = [];
   const on = (d) => (d?.online ? '🟢 online' : '🔴 offline');
@@ -86,7 +86,7 @@ export function statusText(points, devices) {
   return lines.join('\n');
 }
 
-export function commandResultText(cmd, okText) {
+export function commandResultText(cmd, okText) {  // [Role 3] Soạn câu báo kết quả của lệnh
   if (cmd.status === 'ok') return `✅ ${okText}`;
   if (cmd.status === 'timeout') return '⌛ Thiết bị không phản hồi.';
   return `❌ Bị từ chối: ${reasonText(cmd.reason)}.`;

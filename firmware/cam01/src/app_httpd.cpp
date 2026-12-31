@@ -350,7 +350,7 @@ static size_t jpg_encode_stream(void *arg, size_t index, const void *data, size_
     return len;
 }
 
-static esp_err_t capture_handler(httpd_req_t *req)
+static esp_err_t capture_handler(httpd_req_t *req)  // [Role 4] /capture: chụp và trả về MỘT ảnh JPEG (hệ thống dùng hàm này)
 {
     camera_fb_t *fb = NULL;
     esp_err_t res = ESP_OK;
@@ -517,7 +517,7 @@ static esp_err_t capture_handler(httpd_req_t *req)
 #endif
 }
 
-static esp_err_t stream_handler(httpd_req_t *req)
+static esp_err_t stream_handler(httpd_req_t *req)  // [Role 4] /stream: truyền MJPEG liên tục (có sẵn trong code mẫu, hệ thống không dùng)
 {
     camera_fb_t *fb = NULL;
     struct timeval _timestamp;
@@ -816,7 +816,7 @@ static esp_err_t parse_get(httpd_req_t *req, char **obuf)
     return ESP_FAIL;
 }
 
-static esp_err_t cmd_handler(httpd_req_t *req)
+static esp_err_t cmd_handler(httpd_req_t *req)  // [Role 4] /control: chỉnh camera, dùng để bật/tắt đèn flash
 {
     char *buf = NULL;
     char variable[32];
@@ -936,7 +936,7 @@ static int print_reg(char * p, sensor_t * s, uint16_t reg, uint32_t mask){
     return sprintf(p, "\"0x%x\":%u,", reg, s->get_reg(s, reg, mask));
 }
 
-static esp_err_t status_handler(httpd_req_t *req)
+static esp_err_t status_handler(httpd_req_t *req)  // [Role 4] /status: trả trạng thái, dùng để biết camera còn sống
 {
     static char json_response[1024];
 
@@ -1183,7 +1183,7 @@ static esp_err_t win_handler(httpd_req_t *req)
     return httpd_resp_send(req, NULL, 0);
 }
 
-static esp_err_t index_handler(httpd_req_t *req)
+static esp_err_t index_handler(httpd_req_t *req)  // [Role 4] Trang web xem thử có sẵn của Espressif
 {
     httpd_resp_set_type(req, "text/html");
     httpd_resp_set_hdr(req, "Content-Encoding", "gzip");
@@ -1202,7 +1202,7 @@ static esp_err_t index_handler(httpd_req_t *req)
     }
 }
 
-void startCameraServer()
+void startCameraServer()  // [Role 4] Đăng ký các đường dẫn HTTP và mở máy chủ web
 {
     httpd_config_t config = HTTPD_DEFAULT_CONFIG();
     config.max_uri_handlers = 16;
@@ -1383,7 +1383,7 @@ void startCameraServer()
     }
 }
 
-void setupLedFlash(int pin) 
+void setupLedFlash(int pin)  // [Role 4] Chuẩn bị chân đèn flash
 {
     #if CONFIG_LED_ILLUMINATOR_ENABLED
     ledcSetup(LED_LEDC_CHANNEL, 5000, 8);

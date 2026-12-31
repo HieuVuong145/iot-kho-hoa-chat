@@ -32,7 +32,7 @@ const GATE_REASON = {
   cam_error: 'Lỗi camera',
   zone_unsafe: 'Kho chưa an toàn',
 };
-const zoneList = (zs) => (zs || []).map((z) => ZONE_NAMES[z] || z).join(', ');
+const zoneList = (zs) => (zs || []).map((z) => ZONE_NAMES[z] || z).join(', ');  // [Role 3] Ghép tên các khu thành một câu
 const SOURCE = { button: 'nút bấm', pir: 'cảm biến', dashboard: 'dashboard', telegram: 'Telegram', calibration: 'hiệu chỉnh' };
 const PIR_TEXT = { on: 'bật', off: 'tắt', warmup: 'đang khởi động (1 phút)' };
 
@@ -55,38 +55,38 @@ const app = {
 // Tiện ích
 // ---------------------------------------------------------------------------
 const $ = (sel, root = document) => root.querySelector(sel);
-const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-const pad = (n) => String(n).padStart(2, '0');
-const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };
-const hhmmss = (ms) => { const d = new Date(ms); return `${hhmm(ms)}:${pad(d.getSeconds())}`; };
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();  // [Role 3] Lấy màu từ style.css
+const pad = (n) => String(n).padStart(2, '0');  // [Role 3] Thêm số 0 phía trước, ví dụ 07
+const hhmm = (ms) => { const d = new Date(ms); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; };  // [Role 3] Giờ:phút
+const hhmmss = (ms) => { const d = new Date(ms); return `${hhmm(ms)}:${pad(d.getSeconds())}`; };  // [Role 3] Giờ:phút:giây
 const fmt = (v, digits = 0) => (v === null || v === undefined ? '—' : Number(v).toFixed(digits));
-const reasonVi = (r) => REASON_VI[r] || r;
-const stripIcon = (text) => (text || '').replace(/^[^\p{L}\p{N}]+/u, '');
+const reasonVi = (r) => REASON_VI[r] || r;  // [Role 3] Lý do từ chối bằng tiếng Việt
+const stripIcon = (text) => (text || '').replace(/^[^\p{L}\p{N}]+/u, '');  // [Role 3] Bỏ biểu tượng ở đầu câu
 // Bỏ biểu tượng và tên khu ở đầu câu (bảng đã có cột "Nơi").
-const alertMessage = (a) => {
+const alertMessage = (a) => {  // [Role 3] Câu hiển thị trong bảng sự cố
   const t = stripIcon(a.text);
   const prefix = `${ZONE_NAMES[a.zone]}: `;
   const rest = t.startsWith(prefix) ? t.slice(prefix.length) : t;
   return rest.charAt(0).toUpperCase() + rest.slice(1);
 };
 
-function timeLabel(ts) {
+function timeLabel(ts) {  // [Role 3] Hiện thời gian dễ đọc
   const d = new Date(ts);
   const today = new Date().toDateString() === d.toDateString();
   return today ? hhmmss(d) : `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${hhmm(d)}`;
 }
 
-function setBadge(el, [text, cls]) {
+function setBadge(el, [text, cls]) {  // [Role 3] Đổi chữ và màu của nhãn trạng thái
   el.textContent = text;
   el.className = `badge ${cls}`;
 }
 
-function setStatus(el, text, kind = '') {
+function setStatus(el, text, kind = '') {  // [Role 3] Hiện kết quả dưới nút bấm
   el.textContent = text;
   el.className = `cmd-status ${kind}`;
 }
 
-function toast(text, kind = 'info') {
+function toast(text, kind = 'info') {  // [Role 3] Hiện thông báo nổi 6 giây
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
   el.textContent = text;
@@ -94,7 +94,7 @@ function toast(text, kind = 'info') {
   setTimeout(() => el.remove(), 6000);
 }
 
-async function api(path, opts = {}) {
+async function api(path, opts = {}) {  // [Role 3] GỌI HTTP LÊN SERVER: mọi lời gọi REST đi qua đây
   const res = await fetch(`/api${path}`, {
     ...opts,
     headers: { 'Content-Type': 'application/json', ...(opts.headers || {}) },
@@ -160,7 +160,7 @@ const crosshairPlugin = {
   },
 };
 
-function makeChart(canvas, { label, unit, digits }) {
+function makeChart(canvas, { label, unit, digits }) {  // [Role 3] Tạo một biểu đồ Chart.js
   const ink2 = css('--ink-2');
   return new Chart(canvas, {
     type: 'line',
@@ -216,7 +216,7 @@ function makeChart(canvas, { label, unit, digits }) {
   });
 }
 
-function updateChartWindow(zone) {
+function updateChartWindow(zone) {  // [Role 3] Cập nhật biểu đồ theo 10 phút gần nhất
   const now = Date.now();
   const s = app.series[zone];
   for (const key of ['gas', 'temp']) {
@@ -245,7 +245,7 @@ function updateChartWindow(zone) {
   temp.update('none');
 }
 
-function pushTelemetry(row) {
+function pushTelemetry(row) {  // [Role 3] Thêm một số đo vào dữ liệu biểu đồ
   const s = app.series[row.zone];
   if (!s) return;
   const x = new Date(row.ts).getTime();
@@ -253,7 +253,7 @@ function pushTelemetry(row) {
   s.temp.push({ x, y: row.t });
 }
 
-function applyChartTheme() {
+function applyChartTheme() {  // [Role 3] Đổi màu biểu đồ theo nền sáng/tối
   for (const zone of ZONES) {
     for (const chart of Object.values(app.charts[zone] || {})) {
       const ds = chart.data.datasets[0];
@@ -270,7 +270,7 @@ function applyChartTheme() {
 // ---------------------------------------------------------------------------
 // Thẻ khu
 // ---------------------------------------------------------------------------
-function buildZoneCards() {
+function buildZoneCards() {  // [Role 3] TẠO THẺ KHU A, KHU B và gắn các nút Bật quạt, Tắt quạt
   const tpl = $('#zone-template');
   const root = $('#zones');
   for (const zone of ZONES) {
@@ -304,7 +304,7 @@ function buildZoneCards() {
   }
 }
 
-function renderZone(zone) {
+function renderZone(zone) {  // [Role 3] HIỆN SỐ ĐO, trạng thái quạt và cảm biến của một khu
   const card = app.cards[zone];
   const p = app.points[zone];
   if (!card || !p) return;
@@ -358,7 +358,7 @@ function renderZone(zone) {
   }
 }
 
-function overrideLeft(zone) {
+function overrideLeft(zone) {  // [Role 3] Lệnh tay còn bao lâu
   const s = app.points[zone]?.state;
   if (!s?.override_s) return '';
   const left = Math.max(0, s.override_s - Math.floor((Date.now() - (app.stateAt[zone] || Date.now())) / 1000));
@@ -366,7 +366,7 @@ function overrideLeft(zone) {
   return m >= 1 ? `${m} phút` : `${left} s`;
 }
 
-async function sendCmd(body, statusEl, okText) {
+async function sendCmd(body, statusEl, okText) {  // [Role 3] GỬI LỆNH (bật quạt...) bằng POST /api/cmd
   setStatus(statusEl, 'Đang gửi…');
   try {
     const { data } = await api('/cmd', { method: 'POST', body });
@@ -381,7 +381,7 @@ async function sendCmd(body, statusEl, okText) {
   }
 }
 
-async function saveConfig(zone, form, statusEl) {
+async function saveConfig(zone, form, statusEl) {  // [Role 3] Gửi ngưỡng mới lên server
   const body = {};
   for (const el of form.elements) if (el.name) body[el.name] = Number(el.value);
   setStatus(statusEl, 'Đang lưu…');
@@ -401,7 +401,7 @@ async function saveConfig(zone, form, statusEl) {
 // ---------------------------------------------------------------------------
 // Thanh trạng thái, banner báo động
 // ---------------------------------------------------------------------------
-function renderChips() {
+function renderChips() {  // [Role 3] Hiện 3 chấm trạng thái: Server, node01, Camera
   const chip = (id, on, title) => {
     const el = $(id);
     el.classList.toggle('on', on);
@@ -416,7 +416,7 @@ function renderChips() {
 
 let silenceUntil = 0;
 
-function renderBanner() {
+function renderBanner() {  // [Role 3] Hiện dải đỏ khi có báo động
   const sys = app.devices.node01?.sys_state;
   const zones = sys?.alarm_zones || [];
   const banner = $('#alarm-banner');
@@ -429,7 +429,7 @@ function renderBanner() {
   $('#btn-silence').hidden = left > 0;
 }
 
-function onSysState(state) {
+function onSysState(state) {  // [Role 3] Nhận trạng thái còi
   app.devices.node01 = { ...(app.devices.node01 || {}), sys_state: state };
   silenceUntil = state.silenced_s ? Date.now() + state.silenced_s * 1000 : 0;
   renderBanner();
@@ -438,7 +438,7 @@ function onSysState(state) {
 // ---------------------------------------------------------------------------
 // Cổng
 // ---------------------------------------------------------------------------
-function renderGate() {
+function renderGate() {  // [Role 4] Hiện kết quả cổng và ảnh chụp
   const s = app.points.cong?.state || {};
   setBadge($('#gate-badge'), GATE_STATE[s.gate] || ['—', 'neutral']);
   const last = app.gates[0];
@@ -481,7 +481,7 @@ function renderGate() {
   $('#btn-vision-test').disabled = !app.devices.cam01?.online;
 }
 
-function setSnap(img) {
+function setSnap(img) {  // [Role 4] Hiện ảnh chụp ở cổng
   const box = $('#gate-snap');
   if (!img) {
     box.innerHTML = '<span class="muted small">Không có ảnh</span>';
@@ -496,7 +496,7 @@ function setSnap(img) {
 // ---------------------------------------------------------------------------
 // Bảng sự cố
 // ---------------------------------------------------------------------------
-function alertRow(a, isNew = false) {
+function alertRow(a, isNew = false) {  // [Role 3] Tạo một dòng trong bảng sự cố
   const tr = document.createElement('tr');
   if (a.ack_at) tr.classList.add('acked');
   if (isNew) tr.classList.add('new');
@@ -529,14 +529,14 @@ function alertRow(a, isNew = false) {
   return tr;
 }
 
-function renderAlerts() {
+function renderAlerts() {  // [Role 3] Hiện cả bảng sự cố
   const filter = $('#alert-filter').value;
   const rows = app.alerts.filter((a) => !filter || a.severity === filter).slice(0, 50);
   $('#alert-rows').replaceChildren(...rows.map((a) => alertRow(a)));
   if (!rows.length) $('#alert-rows').innerHTML = '<tr><td colspan="5" class="muted">Chưa có sự cố</td></tr>';
 }
 
-async function ackAlert(id, btn) {
+async function ackAlert(id, btn) {  // [Role 3] Gửi xác nhận đã biết cảnh báo
   btn.disabled = true;
   try {
     const { data } = await api(`/alerts/${encodeURIComponent(id)}/ack`, { method: 'POST' });
@@ -546,7 +546,7 @@ async function ackAlert(id, btn) {
   }
 }
 
-function onAlertAck(a) {
+function onAlertAck(a) {  // [Role 3] Cập nhật dòng khi có người xác nhận
   const i = app.alerts.findIndex((x) => x.alert_id === a.alert_id);
   if (i >= 0) app.alerts[i] = a;
   renderAlerts();
@@ -555,14 +555,14 @@ function onAlertAck(a) {
 // ---------------------------------------------------------------------------
 // Đăng nhập
 // ---------------------------------------------------------------------------
-function renderLogin() {
+function renderLogin() {  // [Role 3] Hiện trạng thái đăng nhập
   const { auth, logged_in } = app.me;
   $('#btn-login').hidden = !auth || logged_in;
   $('#btn-logout').hidden = !auth || !logged_in;
   $('#login-state').textContent = auth && !logged_in ? 'Chế độ chỉ xem' : '';
 }
 
-function openLogin() {
+function openLogin() {  // [Role 3] Mở hộp đăng nhập
   $('#login-error').textContent = '';
   $('#login-dialog').showModal();
 }
@@ -631,7 +631,7 @@ $('#alert-filter').addEventListener('change', renderAlerts);
 // ---------------------------------------------------------------------------
 // Tải dữ liệu và realtime
 // ---------------------------------------------------------------------------
-async function loadAll() {
+async function loadAll() {  // [Role 3] TẢI DỮ LIỆU BAN ĐẦU bằng HTTP GET lúc mở trang
   const from = Date.now() - WINDOW_MS;
   const [me, health, points, devices, alerts, gates, ...hist] = await Promise.all([
     api('/me'), api('/health'), api('/points'), api('/devices'), api('/alerts?limit=100'), api('/gate?limit=20'),
@@ -653,7 +653,7 @@ async function loadAll() {
   renderAll();
 }
 
-function renderAll() {
+function renderAll() {  // [Role 3] Vẽ lại toàn bộ trang
   renderLogin();
   renderChips();
   renderBanner();
@@ -665,7 +665,7 @@ function renderAll() {
   renderAlerts();
 }
 
-function startSocket() {
+function startSocket() {  // [Role 3] NHẬN DỮ LIỆU REALTIME từ server bằng Socket.IO
   const socket = io();
   socket.on('connect', () => {
     app.socketUp = true;
